@@ -59,8 +59,13 @@ function simplekitforms_handle_csv_export() {
     ));
 
     // Headers devem ser enviados antes de qualquer saída
+    $csv_name = sanitize_title($form->title);
+    if ($csv_name === '') {
+        $csv_name = 'simplekitforms';
+    }
+
     header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="' . sanitize_title($form->title) . '-responses.csv"');
+    header('Content-Disposition: attachment; filename="' . $csv_name . '-responses.csv"');
 
     $output = fopen('php://output', 'w');
 
@@ -70,7 +75,7 @@ function simplekitforms_handle_csv_export() {
     // Linha de cabeçalho
     $headers = ['ID'];
     foreach ($fields as $field) {
-        $headers[] = $field['label'] ?? $field['name'] ?? '';
+        $headers[] = simplekitforms_csv_safe($field['label'] ?? $field['name'] ?? '');
     }
     $headers[] = 'IP';
     $headers[] = 'Date/Time';
@@ -84,13 +89,13 @@ function simplekitforms_handle_csv_export() {
             $field_name = $field['name'] ?? '';
             $value      = $data[$field_name] ?? '';
             if (simplekitforms_is_file_value($value)) {
-                $row[] = str_replace('&', '&', simplekitforms_file_download_url($entry->id, $field_name));
+                $row[] = simplekitforms_csv_safe(simplekitforms_file_download_url($entry->id, $field_name));
             } else {
-                $row[] = simplekitforms_format_field_value($value, $field);
+                $row[] = simplekitforms_csv_safe(simplekitforms_format_field_value($value, $field));
             }
         }
-        $row[] = $entry->ip;
-        $row[] = $entry->created_at;
+        $row[] = simplekitforms_csv_safe($entry->ip);
+        $row[] = simplekitforms_csv_safe($entry->created_at);
         fputcsv($output, $row, ';');
     }
 
@@ -662,6 +667,19 @@ function simplekitforms_page_entries() {
     })(jQuery);
     </script>
     <?php
+}
+
+// ---------------------------------------------------------------------------
+// Neutralize spreadsheet formulas in CSV exports.
+// ---------------------------------------------------------------------------
+function simplekitforms_csv_safe($value) {
+    $value = (string) $value;
+
+    if ($value !== '' && preg_match('/^\s*[=+\-@\t\r]/', $value)) {
+        return "'" . $value;
+    }
+
+    return $value;
 }
 
 // ---------------------------------------------------------------------------

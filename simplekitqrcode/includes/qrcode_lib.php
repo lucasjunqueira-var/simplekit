@@ -28,7 +28,14 @@ DEALINGS IN THE SOFTWARE.
 
 defined('ABSPATH') || exit;
 
-class QRCode {
+/**
+ * QR encoder.
+ *
+ * Renamed from the upstream global `QRCode` class to a plugin-prefixed symbol so
+ * that bundling this library cannot collide with other plugins that ship the
+ * same MIT-licensed code.
+ */
+class SimpleKitQRCode_QRCode {
 	private $data;
 	private $options;
 

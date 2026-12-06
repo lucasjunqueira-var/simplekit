@@ -105,4 +105,16 @@ function simplekitmailing_admin_assets($hook) {
         'ajax_url' => admin_url('admin-ajax.php'),
         'nonce'    => wp_create_nonce('simplekitmailing_nonce'),
     ]);
+
+    // Dismiss handler for the donation notice (no inline <script> in the page).
+    wp_add_inline_script(
+        'simplekitmailing-admin',
+        'jQuery( function ( $ ) {'
+        . '$( document ).on( "click", "#simplekitmailing-donation-notice .notice-dismiss", function () {'
+        . '$.post( ajaxurl, { action: "simplekitmailing_dismiss_donation", _ajax_nonce: '
+        . wp_json_encode(wp_create_nonce('simplekitmailing_dismiss_donation'))
+        . ' } );'
+        . '} );'
+        . '} );'
+    );
 }

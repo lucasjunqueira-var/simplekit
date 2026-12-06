@@ -182,18 +182,31 @@ function simplekitredirect_same_url($url_a, $url_b) {
  * @return string Empty string when the server variables are missing.
  */
 function simplekitredirect_current_url() {
-    if (empty($_SERVER['HTTP_HOST']) || empty($_SERVER['REQUEST_URI'])) {
+    if (empty($_SERVER['REQUEST_URI'])) {
         return '';
     }
 
-    $host = sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST']));
-    $uri  = esc_url_raw(wp_unslash($_SERVER['REQUEST_URI']));
+    $uri = esc_url_raw(wp_unslash($_SERVER['REQUEST_URI']));
 
-    if ('' === $host || '' === $uri) {
+    if ('' === $uri) {
         return '';
     }
 
-    return (is_ssl() ? 'https://' : 'http://') . $host . $uri;
+    // Use the canonical site scheme/host instead of the raw request headers,
+    // which can differ behind a TLS-terminating proxy (and can be spoofed).
+    $home   = wp_parse_url(home_url('/'));
+    $scheme = (is_array($home) && !empty($home['scheme'])) ? strtolower((string) $home['scheme']) : (is_ssl() ? 'https' : 'http');
+    $host   = (is_array($home) && !empty($home['host'])) ? (string) $home['host'] : '';
+
+    if ('' === $host) {
+        $host = isset($_SERVER['HTTP_HOST']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])) : '';
+    }
+
+    if ('' === $host) {
+        return '';
+    }
+
+    return $scheme . '://' . $host . $uri;
 }
 
 /**

@@ -114,43 +114,89 @@ function simplekitaccessibility_get($key, $fallback = '') {
 }
 
 /**
- * Step tables used by the frontend. Values are multipliers; `null` marks the
- * baseline entry of a table (the moment where no CSS class is applied).
+ * Default step tables used by the frontend. Values are multipliers; `null`
+ * marks the baseline entry of a table (the moment where no CSS class is applied).
  *
  * @return array
  */
-function simplekitaccessibility_steps() {
-    $steps = [
+function simplekitaccessibility_default_steps() {
+    return [
         'font'   => [0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4, 1.6, 1.8, 2.0],
         'line'   => [1.0, 1.2, 1.4, null, 1.7, 1.9, 2.1, 2.3],
         'letter' => [-0.02, -0.01, 0.0, 0.02, 0.04, 0.06, 0.08, 0.10],
     ];
-
-    $steps = apply_filters('simplekitaccessibility_steps', $steps);
-
-    foreach (['font', 'line', 'letter'] as $group) {
-        if (!is_array($steps[$group]) || count($steps[$group]) < 2) {
-            $steps[$group] = [1.0];
-        }
-        $steps[$group] = array_values($steps[$group]);
-    }
-
-    return $steps;
 }
 
 /**
- * Baseline (neutral) index of each step table.
+ * Step tables used by the frontend.
+ *
+ * Filter output is validated before it reaches the generated CSS and the JSON
+ * configuration: malformed tables used to cause PHP notices and left the
+ * scaling engine pointing at indices that do not exist.
+ *
+ * @return array
+ */
+function simplekitaccessibility_steps() {
+    $defaults = simplekitaccessibility_default_steps();
+    $steps    = apply_filters('simplekitaccessibility_steps', $defaults);
+
+    if (!is_array($steps)) {
+        $steps = $defaults;
+    }
+
+    $result = [];
+
+    foreach ($defaults as $group => $fallback) {
+        $table = isset($steps[$group]) && is_array($steps[$group]) ? $steps[$group] : $fallback;
+        $values = [];
+
+        foreach ($table as $value) {
+            if ('line' === $group && null === $value) {
+                $values[] = null;
+                continue;
+            }
+            if (!is_numeric($value)) {
+                continue;
+            }
+            $values[] = (float) $value;
+        }
+
+        if (count($values) < 2) {
+            $values = $fallback;
+        }
+
+        $result[$group] = array_values($values);
+    }
+
+    return $result;
+}
+
+/**
+ * Baseline (neutral) index of each step table, always within the table bounds.
  *
  * @return array
  */
 function simplekitaccessibility_baseline() {
-    $baseline = [
+    $defaults = [
         'font'   => 2,
         'line'   => 3,
         'letter' => 2,
     ];
+    $steps    = simplekitaccessibility_steps();
+    $baseline = apply_filters('simplekitaccessibility_baseline', $defaults);
 
-    return apply_filters('simplekitaccessibility_baseline', $baseline);
+    if (!is_array($baseline)) {
+        $baseline = $defaults;
+    }
+
+    $result = [];
+
+    foreach ($steps as $group => $table) {
+        $index = isset($baseline[$group]) ? (int) $baseline[$group] : $defaults[$group];
+        $result[$group] = min(max($index, 0), max(0, count($table) - 1));
+    }
+
+    return $result;
 }
 
 // ---------------------------------------------------------------------------
@@ -245,9 +291,20 @@ function simplekitaccessibility_sanitize_settings($input) {
         'text_on',
         'text_off',
     ];
+    // The visible button text and the image alternative text may be empty;
+    // every other label is part of the widget UI or its accessible name and
+    // must never be saved blank.
+    $optional_texts = ['button_text', 'button_image_alt'];
+
     foreach ($texts as $key) {
-        $raw       = isset($input[$key]) ? simplekitaccessibility_scalar_value(wp_unslash($input[$key])) : '';
-        $out[$key] = isset($input[$key]) ? sanitize_text_field($raw) : $defaults[$key];
+        $raw   = isset($input[$key]) ? simplekitaccessibility_scalar_value(wp_unslash($input[$key])) : '';
+        $value = isset($input[$key]) ? sanitize_text_field($raw) : '';
+
+        if (!in_array($key, $optional_texts, true) && '' === $value) {
+            $value = $defaults[$key];
+        }
+
+        $out[$key] = $value;
     }
 
     $out['button_image'] = isset($input['button_image'])

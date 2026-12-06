@@ -193,16 +193,31 @@ table.skr-detail td{padding:10px;border-bottom:1px solid #eee;word-break:break-w
 // ---------------------------------------------------------------------------
 // Form rendering (public forms shown to visitors)
 // ---------------------------------------------------------------------------
-function simplekitregistration_render_form_by_attributes($attributes) {
-    $form_id = isset($attributes['form_id']) ? (int) $attributes['form_id'] : 0;
-    $code    = isset($attributes['code']) ? sanitize_text_field($attributes['code']) : '';
+/**
+ * Resolve the form referenced by block attributes or by the shortcode.
+ *
+ * @param array $attributes Either `form_id` (block/shortcode id) or `code`.
+ * @return object|null
+ */
+function simplekitregistration_resolve_form_from_attributes($attributes) {
+    $attributes = is_array($attributes) ? $attributes : [];
 
-    $form = null;
+    $form_id = isset($attributes['form_id']) ? (int) $attributes['form_id'] : 0;
+    $code    = isset($attributes['code']) ? sanitize_text_field((string) $attributes['code']) : '';
+
     if ($form_id > 0) {
-        $form = simplekitregistration_get_form($form_id);
-    } elseif ($code !== '') {
-        $form = simplekitregistration_get_form_by_code($code);
+        return simplekitregistration_get_form($form_id);
     }
+
+    if ($code !== '') {
+        return simplekitregistration_get_form_by_code($code);
+    }
+
+    return null;
+}
+
+function simplekitregistration_render_form_by_attributes($attributes) {
+    $form = simplekitregistration_resolve_form_from_attributes($attributes);
 
     if (!$form) {
         return '<p>' . esc_html__('Form not found.', 'simplekitregistration') . '</p>';
@@ -211,12 +226,23 @@ function simplekitregistration_render_form_by_attributes($attributes) {
     return simplekitregistration_render_form($form);
 }
 
-function simplekitregistration_render_form($form) {
+/**
+ * Render a form.
+ *
+ * @param object $form               Form row.
+ * @param string $wrapper_attributes Optional wrapper attributes (block context).
+ * @return string
+ */
+function simplekitregistration_render_form($form, $wrapper_attributes = '') {
     $fields      = json_decode($form->fields_json, true) ?: [];
     $submit_text = $form->submit_text !== '' ? $form->submit_text : __('Submit', 'simplekitregistration');
     $thank_you   = $form->thank_you_message !== ''
         ? wp_kses_post($form->thank_you_message)
         : __('Thank you! Your registration has been submitted successfully.', 'simplekitregistration');
+
+    if (!is_string($wrapper_attributes) || trim($wrapper_attributes) === '') {
+        $wrapper_attributes = 'class="skr-form-block"';
+    }
 
     $rest_url   = rest_url('simplekitregistration/v1/submit');
     $rest_nonce = wp_create_nonce('wp_rest');
@@ -233,7 +259,7 @@ function simplekitregistration_render_form($form) {
 
     ob_start();
     ?>
-    <div class="skr-form-block" data-form-id="<?php echo (int) $form->id; ?>" data-rest-url="<?php echo esc_url($rest_url); ?>" data-rest-nonce="<?php echo esc_attr($rest_nonce); ?>" data-submit-nonce="<?php echo esc_attr($submit_nonce); ?>">
+    <div <?php echo $wrapper_attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built by get_block_wrapper_attributes(). ?> data-form-id="<?php echo (int) $form->id; ?>" data-rest-url="<?php echo esc_url($rest_url); ?>" data-rest-nonce="<?php echo esc_attr($rest_nonce); ?>" data-submit-nonce="<?php echo esc_attr($submit_nonce); ?>">
         <h3><?php echo esc_html($form->title); ?></h3>
         <form class="skr-form" method="post" <?php echo $has_files ? 'enctype="multipart/form-data"' : ''; ?>>
             <?php
@@ -334,20 +360,40 @@ function simplekitregistration_render_frontend_field($field) {
 // ---------------------------------------------------------------------------
 // Restricted area block
 // ---------------------------------------------------------------------------
-function simplekitregistration_render_access_block() {
+/**
+ * Render the restricted area block.
+ *
+ * @param array  $attributes Block attributes (`heading`).
+ * @param string $content    Block content (unused).
+ * @param mixed  $block      Block instance (unused).
+ * @return string
+ */
+function simplekitregistration_render_access_block($attributes = [], $content = '', $block = null) {
+    $attributes = is_array($attributes) ? $attributes : [];
+    $heading    = isset($attributes['heading']) ? trim(wp_strip_all_tags((string) $attributes['heading'])) : '';
+
     $evaluator = simplekitregistration_get_current_evaluator();
 
     if (!$evaluator) {
-        return simplekitregistration_render_login_form();
+        $inner = simplekitregistration_render_login_form();
+    } else {
+        // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view parameter; per-evaluator access is checked afterwards.
+        $form_id = isset($_GET['skr_form']) ? (int) $_GET['skr_form'] : 0;
+
+        $inner = $form_id > 0
+            ? simplekitregistration_render_evaluator_entries($evaluator, $form_id)
+            : simplekitregistration_render_evaluator_form_list($evaluator);
     }
 
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view parameter; per-evaluator access is checked afterwards.
-    $form_id = isset($_GET['skr_form']) ? (int) $_GET['skr_form'] : 0;
-    if ($form_id > 0) {
-        return simplekitregistration_render_evaluator_entries($evaluator, $form_id);
+    if (function_exists('get_block_wrapper_attributes')) {
+        $wrapper = get_block_wrapper_attributes(['class' => 'skr-access']);
+    } else {
+        $wrapper = 'class="skr-access"';
     }
 
-    return simplekitregistration_render_evaluator_form_list($evaluator);
+    $heading_html = $heading !== '' ? '<h3>' . esc_html($heading) . '</h3>' : '';
+
+    return '<div ' . $wrapper . '>' . $heading_html . $inner . '</div>';
 }
 
 function simplekitregistration_render_login_form() {
@@ -362,26 +408,24 @@ function simplekitregistration_render_login_form() {
 
     ob_start();
     ?>
-    <div class="skr-access">
-        <h3><?php echo esc_html(simplekitregistration_evaluator_text('login_heading')); ?></h3>
-        <?php if ($has_error) : ?>
-            <div class="skr-message error"><?php echo esc_html(simplekitregistration_evaluator_text('login_error')); ?></div>
-        <?php endif; ?>
-        <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
-            <?php wp_nonce_field('simplekitregistration_login', 'skr_login_nonce'); ?>
-            <input type="hidden" name="action" value="simplekitregistration_login">
-            <input type="hidden" name="skr_redirect" value="<?php echo esc_url($current_url); ?>">
-            <div class="skr-field">
-                <label for="skr-login-email"><?php echo esc_html(simplekitregistration_evaluator_text('login_email_label')); ?></label>
-                <input type="email" id="skr-login-email" name="skr_email" required>
-            </div>
-            <div class="skr-field">
-                <label for="skr-login-password"><?php echo esc_html(simplekitregistration_evaluator_text('login_password_label')); ?></label>
-                <input type="password" id="skr-login-password" name="skr_password" required>
-            </div>
-            <button type="submit" class="skr-submit"><?php echo esc_html(simplekitregistration_evaluator_text('login_button')); ?></button>
-        </form>
-    </div>
+    <h3><?php echo esc_html(simplekitregistration_evaluator_text('login_heading')); ?></h3>
+    <?php if ($has_error) : ?>
+        <div class="skr-message error"><?php echo esc_html(simplekitregistration_evaluator_text('login_error')); ?></div>
+    <?php endif; ?>
+    <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+        <?php wp_nonce_field('simplekitregistration_login', 'skr_login_nonce'); ?>
+        <input type="hidden" name="action" value="simplekitregistration_login">
+        <input type="hidden" name="skr_redirect" value="<?php echo esc_url($current_url); ?>">
+        <div class="skr-field">
+            <label for="skr-login-email"><?php echo esc_html(simplekitregistration_evaluator_text('login_email_label')); ?></label>
+            <input type="email" id="skr-login-email" name="skr_email" required>
+        </div>
+        <div class="skr-field">
+            <label for="skr-login-password"><?php echo esc_html(simplekitregistration_evaluator_text('login_password_label')); ?></label>
+            <input type="password" id="skr-login-password" name="skr_password" required>
+        </div>
+        <button type="submit" class="skr-submit"><?php echo esc_html(simplekitregistration_evaluator_text('login_button')); ?></button>
+    </form>
     <?php
     return ob_get_clean();
 }
@@ -401,35 +445,33 @@ function simplekitregistration_render_evaluator_form_list($evaluator) {
 
     ob_start();
     ?>
-    <div class="skr-access">
-        <h3><?php echo esc_html(simplekitregistration_evaluator_text('forms_heading')); ?></h3>
-        <p class="skr-access-meta">
-            <?php echo esc_html(sprintf(simplekitregistration_evaluator_text('forms_logged_in_as'), $evaluator->email)); ?>
-            &middot; <a href="<?php echo esc_url($logout_url); ?>"><?php echo esc_html(simplekitregistration_evaluator_text('logout_link')); ?></a>
-        </p>
-        <?php if (empty($forms)) : ?>
-            <p><?php echo esc_html(simplekitregistration_evaluator_text('forms_empty')); ?></p>
-        <?php else : ?>
-            <ul class="skr-form-list">
-                <?php foreach ($forms as $form) : ?>
-                    <?php $link = add_query_arg('skr_form', (int) $form->id, get_permalink() ?: home_url('/')); ?>
-                    <li><a href="<?php echo esc_url($link); ?>"><?php echo esc_html($form->title); ?></a></li>
-                <?php endforeach; ?>
-            </ul>
-        <?php endif; ?>
-    </div>
+    <h3><?php echo esc_html(simplekitregistration_evaluator_text('forms_heading')); ?></h3>
+    <p class="skr-access-meta">
+        <?php echo esc_html(sprintf(simplekitregistration_evaluator_text('forms_logged_in_as'), $evaluator->email)); ?>
+        &middot; <a href="<?php echo esc_url($logout_url); ?>"><?php echo esc_html(simplekitregistration_evaluator_text('logout_link')); ?></a>
+    </p>
+    <?php if (empty($forms)) : ?>
+        <p><?php echo esc_html(simplekitregistration_evaluator_text('forms_empty')); ?></p>
+    <?php else : ?>
+        <ul class="skr-form-list">
+            <?php foreach ($forms as $form) : ?>
+                <?php $link = add_query_arg('skr_form', (int) $form->id, get_permalink() ?: home_url('/')); ?>
+                <li><a href="<?php echo esc_url($link); ?>"><?php echo esc_html($form->title); ?></a></li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
     <?php
     return ob_get_clean();
 }
 
 function simplekitregistration_render_evaluator_entries($evaluator, $form_id) {
     if (!simplekitregistration_evaluator_can_access($evaluator, $form_id)) {
-        return '<div class="skr-access"><div class="skr-message error">' . esc_html__('You are not allowed to view the responses of this form.', 'simplekitregistration') . '</div></div>';
+        return '<div class="skr-message error">' . esc_html__('You are not allowed to view the responses of this form.', 'simplekitregistration') . '</div>';
     }
 
     $form = simplekitregistration_get_form($form_id);
     if (!$form) {
-        return '<div class="skr-access"><p>' . esc_html__('Form not found.', 'simplekitregistration') . '</p></div>';
+        return '<p>' . esc_html__('Form not found.', 'simplekitregistration') . '</p>';
     }
 
     $fields = json_decode($form->fields_json, true) ?: [];
@@ -461,11 +503,10 @@ function simplekitregistration_render_evaluator_entries($evaluator, $form_id) {
 
     ob_start();
     ?>
-    <div class="skr-access">
-        <p class="skr-access-meta">
-            <a href="<?php echo esc_url($list_url); ?>">&larr; <?php echo esc_html(simplekitregistration_evaluator_text('back_to_forms')); ?></a>
-            &middot; <a href="<?php echo esc_url($logout_url); ?>"><?php echo esc_html(simplekitregistration_evaluator_text('logout_link')); ?></a>
-        </p>
+    <p class="skr-access-meta">
+        <a href="<?php echo esc_url($list_url); ?>">&larr; <?php echo esc_html(simplekitregistration_evaluator_text('back_to_forms')); ?></a>
+        &middot; <a href="<?php echo esc_url($logout_url); ?>"><?php echo esc_html(simplekitregistration_evaluator_text('logout_link')); ?></a>
+    </p>
         <h3><?php echo esc_html(sprintf(simplekitregistration_evaluator_text('entries_heading'), $form->title)); ?></h3>
 
         <?php if (empty($entries)) : ?>
@@ -519,7 +560,6 @@ function simplekitregistration_render_evaluator_entries($evaluator, $form_id) {
                 </div>
             <?php endif; ?>
         <?php endif; ?>
-    </div>
     <?php
     return ob_get_clean();
 }

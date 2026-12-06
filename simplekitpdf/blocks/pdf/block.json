@@ -1,0 +1,61 @@
+{
+    "$schema": "https://schemas.wp.org/trunk/block.json",
+    "apiVersion": 3,
+    "name": "simplekitpdf/pdf",
+    "title": "Simple Kit PDF",
+    "category": "media",
+    "icon": "media-document",
+    "description": "Embeds a PDF file rendered with pdf.js.",
+    "keywords": ["pdf", "document", "embed", "viewer"],
+    "textdomain": "simplekitpdf",
+    "attributes": {
+        "source": {
+            "type": "string",
+            "default": "media"
+        },
+        "attachmentId": {
+            "type": "number",
+            "default": 0
+        },
+        "pdfUrl": {
+            "type": "string",
+            "default": ""
+        },
+        "fileName": {
+            "type": "string",
+            "default": ""
+        },
+        "height": {
+            "type": "number",
+            "default": 600
+        },
+        "heightMode": {
+            "type": "string",
+            "default": "fixed"
+        },
+        "showToolbar": {
+            "type": "boolean",
+            "default": false
+        },
+        "allowDownload": {
+            "type": "boolean",
+            "default": false
+        }
+    },
+    "supports": {
+        "html": false,
+        "align": false,
+        "anchor": true,
+        "className": true
+    },
+    "example": {
+        "attributes": {
+            "height": 600
+        }
+    },
+    "editorScript": "simplekitpdf-block",
+    "editorStyle": "simplekitpdf-editor",
+    "style": ["simplekitpdf-pdfjs", "simplekitpdf-frontend"],
+    "viewScript": "simplekitpdf-frontend",
+    "render": "file:./render.php"
+}

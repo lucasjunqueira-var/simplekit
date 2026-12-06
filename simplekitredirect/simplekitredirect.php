@@ -3,7 +3,7 @@
  * Plugin Name: Simple Kit Redirect
  * Plugin URI:  https://github.com/lucasjunqueira-var/simplekit
  * Description: Redirect posts and pages to a new address.
- * Version:     1.4.0
+ * Version:     1.4.2
  * Requires at least: 6.8
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -16,31 +16,25 @@
 
 defined('ABSPATH') or exit;
 
-define('SIMPLEKITREDIRECT_VERSION', '1.4.0');
+define('SIMPLEKITREDIRECT_VERSION', '1.4.2');
 define('SIMPLEKITREDIRECT_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SIMPLEKITREDIRECT_PLUGIN_URL', plugin_dir_url(__FILE__));
 
 // The plugin has no database tables and no options: every redirect is stored
-// as post meta on the post or page that owns it. Activation and deactivation
-// never change data.
+// as post meta on the post or page that owns it. There is no activation or
+// deactivation work; uninstall.php removes the meta.
 
-register_activation_hook(__FILE__, 'simplekitredirect_activate');
-register_deactivation_hook(__FILE__, 'simplekitredirect_deactivate');
+// ---------------------------------------------------------------------------
+// Translations
+// ---------------------------------------------------------------------------
+add_action('init', 'simplekitredirect_load_textdomain');
 
-/**
- * Nothing to create: redirects live in post meta.
- *
- * @return void
- */
-function simplekitredirect_activate() {
-}
-
-/**
- * Nothing to remove: data is preserved until the plugin is uninstalled.
- *
- * @return void
- */
-function simplekitredirect_deactivate() {
+function simplekitredirect_load_textdomain() {
+    load_plugin_textdomain(
+        'simplekitredirect',
+        false,
+        dirname(plugin_basename(__FILE__)) . '/languages'
+    );
 }
 
 require_once SIMPLEKITREDIRECT_PLUGIN_DIR . 'includes/helpers.php';

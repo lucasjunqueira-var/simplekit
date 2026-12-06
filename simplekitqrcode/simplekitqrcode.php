@@ -3,7 +3,7 @@
  * Plugin Name: Simple Kit QRCode
  * Plugin URI:  https://github.com/lucasjunqueira-var/simplekit
  * Description: Generate QR codes for posts and pages with access tracking.
- * Version:     1.4.0
+ * Version:     1.4.1
  * Requires at least: 6.8
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('SIMPLEKITQRCODE_VERSION', '1.4.0');
+define('SIMPLEKITQRCODE_VERSION', '1.4.1');
 define('SIMPLEKITQRCODE_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SIMPLEKITQRCODE_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -34,47 +34,85 @@ class SimpleKitQRCode {
         register_deactivation_hook(__FILE__, array($this, 'deactivate'));
         add_action('admin_menu', array($this, 'add_admin_menu'));
         add_action('admin_enqueue_scripts', array($this, 'enqueue_scripts'));
+        add_action('admin_notices', array($this, 'maybe_render_gd_notice'));
         add_action('wp_ajax_simplekitqrcode_generate', array($this, 'ajax_generate_qr_code'));
         add_action('wp_ajax_simplekitqrcode_download', array($this, 'ajax_download_qr_code'));
         add_action('wp_ajax_simplekitqrcode_delete', array($this, 'ajax_delete_qr_stat'));
         add_action('template_redirect', array($this, 'track_qr_access'));
     }
 
-    public function activate() {
+    /**
+     * Create (or upgrade) the statistics table.
+     *
+     * @return void
+     */
+    private function create_table() {
         global $wpdb;
 
         $charset_collate = $wpdb->get_charset_collate();
 
-        $sql = "CREATE TABLE IF NOT EXISTS {$this->table_name} (
+        $sql = "CREATE TABLE {$this->table_name} (
             id mediumint(9) NOT NULL AUTO_INCREMENT,
             post_id bigint(20) NOT NULL,
             post_title text NOT NULL,
             post_url text NOT NULL,
-            access_count bigint(20) DEFAULT 0,
-            created_at datetime DEFAULT CURRENT_TIMESTAMP,
+            access_count bigint(20) NOT NULL DEFAULT 0,
+            created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
             last_access datetime DEFAULT NULL,
-            PRIMARY KEY (id),
+            PRIMARY KEY  (id),
             UNIQUE KEY post_id (post_id)
         ) $charset_collate;";
 
-        require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
         dbDelta($sql);
     }
 
-    public function deactivate() {
-        global $wpdb;
+    public function activate() {
+        $this->create_table();
 
-        // Export data to JSON backup before dropping the table
-        if (function_exists('simplekitqrcode_export_backup')) {
-            $data    = simplekitqrcode_export_backup();
-            $json    = wp_json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-            $filepath = simplekitqrcode_backup_file_path();
-            file_put_contents($filepath, $json);
+        // Restore the backup written by the previous deactivation, if any.
+        require_once SIMPLEKITQRCODE_PLUGIN_DIR . 'includes/backup.php';
+        simplekitqrcode_import_from_backup_file();
+    }
+
+    public function deactivate() {
+        require_once SIMPLEKITQRCODE_PLUGIN_DIR . 'includes/backup.php';
+
+        $data = simplekitqrcode_export_backup();
+        $json = wp_json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+
+        // Never drop the table when the backup could not be persisted.
+        if (false === $json || !simplekitqrcode_write_backup($json)) {
+            return;
         }
 
-        // Drop the plugin table
+        global $wpdb;
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
-        $wpdb->query($wpdb->prepare("DROP TABLE IF EXISTS %i", $this->table_name));
+        $wpdb->query($wpdb->prepare('DROP TABLE IF EXISTS %i', $this->table_name));
+    }
+
+    /**
+     * Warn administrators when the GD extension required by the renderer is missing.
+     *
+     * @return void
+     */
+    public function maybe_render_gd_notice() {
+        if (!current_user_can('manage_options') || $this->has_gd()) {
+            return;
+        }
+
+        echo '<div class="notice notice-error"><p>';
+        echo esc_html__('Simple Kit QRCode requires the PHP GD extension to render QR code images. Please enable GD (or ask your host) before generating QR codes.', 'simplekitqrcode');
+        echo '</p></div>';
+    }
+
+    /**
+     * Whether the GD functions used by this plugin are available.
+     *
+     * @return bool
+     */
+    private function has_gd() {
+        return function_exists('imagecreatetruecolor') && function_exists('imagepng');
     }
 
     public function add_admin_menu() {
@@ -689,10 +727,14 @@ class SimpleKitQRCode {
             wp_send_json_error(array('message' => __('Permission denied.', 'simplekitqrcode')));
         }
 
-        if (!isset($_POST['post_id'])) {
+        if (!$this->has_gd()) {
+            wp_send_json_error(array('message' => __('The PHP GD extension is required to generate QR codes.', 'simplekitqrcode')));
+        }
+
+        if (!isset($_POST['post_id']) || !is_scalar($_POST['post_id'])) {
             wp_send_json_error(array('message' => __('Invalid post ID.', 'simplekitqrcode')));
         }
-        $post_id = intval($_POST['post_id']);
+        $post_id = absint(wp_unslash($_POST['post_id']));
         if (!$post_id) {
             wp_send_json_error(array('message' => __('Invalid post ID.', 'simplekitqrcode')));
         }
@@ -703,11 +745,18 @@ class SimpleKitQRCode {
         }
 
         $post_url = get_permalink($post_id);
-        $tracking_url = add_query_arg('qr_track', base64_encode($post_id), $post_url);
+        if (!$post_url) {
+            wp_send_json_error(array('message' => __('Could not build the post URL.', 'simplekitqrcode')));
+        }
+
+        $tracking_url = add_query_arg('qr_track', $this->get_tracking_token($post_id), $post_url);
+        $qr_code_data = $this->generate_qr_code($tracking_url, 400);
+
+        if (is_wp_error($qr_code_data)) {
+            wp_send_json_error(array('message' => $qr_code_data->get_error_message()));
+        }
 
         $this->register_qr_code($post_id, $post->post_title, $post_url);
-
-        $qr_code_data = $this->generate_qr_code($tracking_url, 400);
 
         wp_send_json_success(array(
             'qr_code' => $qr_code_data,
@@ -718,7 +767,7 @@ class SimpleKitQRCode {
     }
 
     public function ajax_download_qr_code() {
-        if (!isset($_GET['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['nonce'])), 'simplekitqrcode_nonce')) {
+        if (!isset($_GET['nonce']) || !is_scalar($_GET['nonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['nonce'])), 'simplekitqrcode_nonce')) {
             wp_die(esc_html__('Invalid nonce.', 'simplekitqrcode'));
         }
 
@@ -726,10 +775,11 @@ class SimpleKitQRCode {
             wp_die(esc_html__('Permission denied.', 'simplekitqrcode'));
         }
 
-        if (!isset($_GET['post_id'])) {
-            wp_die(esc_html__('Invalid post ID.', 'simplekitqrcode'));
+        if (!$this->has_gd()) {
+            wp_die(esc_html__('The PHP GD extension is required to generate QR codes.', 'simplekitqrcode'));
         }
-        $post_id = intval($_GET['post_id']);
+
+        $post_id = (isset($_GET['post_id']) && is_scalar($_GET['post_id'])) ? absint(wp_unslash($_GET['post_id'])) : 0;
         if (!$post_id) {
             wp_die(esc_html__('Invalid post ID.', 'simplekitqrcode'));
         }
@@ -740,12 +790,24 @@ class SimpleKitQRCode {
         }
 
         $post_url = get_permalink($post_id);
-        $tracking_url = add_query_arg('qr_track', base64_encode($post_id), $post_url);
+        if (!$post_url) {
+            wp_die(esc_html__('Could not build the post URL.', 'simplekitqrcode'));
+        }
 
+        $tracking_url = add_query_arg('qr_track', $this->get_tracking_token($post_id), $post_url);
         $qr_image = $this->generate_qr_image($tracking_url, 4096);
 
-        $filename = sanitize_file_name($post->post_title) . '-qrcode.png';
+        if (is_wp_error($qr_image)) {
+            wp_die(esc_html($qr_image->get_error_message()));
+        }
 
+        $filename = sanitize_file_name($post->post_title);
+        if ('' === $filename) {
+            $filename = 'simplekitqrcode-' . $post_id;
+        }
+        $filename .= '-qrcode.png';
+
+        nocache_headers();
         header('Content-Type: image/png');
         header('Content-Disposition: attachment; filename="' . $filename . '"');
 
@@ -762,10 +824,18 @@ class SimpleKitQRCode {
         }
 
         global $wpdb;
-        if (!isset($_POST['stat_id'])) {
+        $stat_id = (isset($_POST['stat_id']) && is_scalar($_POST['stat_id'])) ? absint(wp_unslash($_POST['stat_id'])) : 0;
+        if (!$stat_id) {
             wp_send_json_error(array('message' => __('Invalid statistic ID.', 'simplekitqrcode')));
         }
-        $stat_id = intval($_POST['stat_id']);
+
+        // Resolve post_id before deleting so the per-post cache can be cleared too.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $post_id = (int) $wpdb->get_var($wpdb->prepare(
+            "SELECT post_id FROM %i WHERE id = %d",
+            $this->table_name,
+            $stat_id
+        ));
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $result = $wpdb->delete(
@@ -773,27 +843,35 @@ class SimpleKitQRCode {
             array('id' => $stat_id),
             array('%d')
         );
+
         wp_cache_delete('simplekitqrcode_stats', 'simplekitqrcode');
+        if ($post_id > 0) {
+            wp_cache_delete('simplekitqrcode_qr_' . $post_id, 'simplekitqrcode');
+        }
 
         if ($result === false) {
             wp_send_json_error(array('message' => __('Error deleting record.', 'simplekitqrcode')));
+        }
+
+        if (0 === $result) {
+            wp_send_json_error(array('message' => __('Record not found.', 'simplekitqrcode')));
         }
 
         wp_send_json_success();
     }
 
     public function track_qr_access() {
-        // Public tracking endpoint: nonce verification not applicable here
-        // as QR code scanners cannot send nonces. Input is validated below.
+        // Public tracking endpoint: QR code scanners cannot send nonces. Request
+        // integrity is verified with an HMAC signature instead (see validate_tracking_token()).
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        if (!isset($_GET['qr_track'])) {
+        if (!isset($_GET['qr_track']) || !is_scalar($_GET['qr_track'])) {
             return;
         }
 
         // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-        $qr_track = sanitize_text_field(wp_unslash($_GET['qr_track']));
-        $post_id = intval(base64_decode($qr_track));
-        if (!$post_id) {
+        $token   = sanitize_text_field(wp_unslash($_GET['qr_track']));
+        $post_id = $this->validate_tracking_token($token);
+        if (!$post_id || 'publish' !== get_post_status($post_id)) {
             return;
         }
 
@@ -802,28 +880,73 @@ class SimpleKitQRCode {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $wpdb->query($wpdb->prepare(
             "UPDATE %i
-            SET access_count = access_count + 1,
-                last_access = NOW()
+            SET access_count = COALESCE(access_count, 0) + 1,
+                last_access = %s
             WHERE post_id = %d",
             $this->table_name,
+            current_time('mysql'),
             $post_id
         ));
         wp_cache_delete('simplekitqrcode_stats', 'simplekitqrcode');
+
+        // Send scanners to the clean permalink so the tracking URL is not shared or indexed.
+        $redirect = get_permalink($post_id);
+        if ($redirect) {
+            nocache_headers();
+            wp_safe_redirect($redirect, 302);
+            exit;
+        }
+    }
+
+    /**
+     * Build a signed tracking token for a post.
+     *
+     * @param int $post_id Post ID.
+     * @return string
+     */
+    private function get_tracking_token($post_id) {
+        $post_id = absint($post_id);
+
+        return $post_id . '.' . hash_hmac('sha256', (string) $post_id, wp_salt('nonce'));
+    }
+
+    /**
+     * Validate a tracking token and return the post ID it belongs to.
+     *
+     * @param string $token Raw token from the query string.
+     * @return int Post ID, or 0 when the token is missing or invalid.
+     */
+    private function validate_tracking_token($token) {
+        if (!is_string($token) || false === strpos($token, '.')) {
+            return 0;
+        }
+
+        list($raw_post_id, $signature) = explode('.', $token, 2);
+        $post_id = absint($raw_post_id);
+        if (!$post_id || !is_string($signature)) {
+            return 0;
+        }
+
+        $expected = hash_hmac('sha256', (string) $post_id, wp_salt('nonce'));
+
+        return hash_equals($expected, $signature) ? $post_id : 0;
     }
 
     private function register_qr_code($post_id, $post_title, $post_url) {
         global $wpdb;
 
         $cache_key = 'simplekitqrcode_qr_' . $post_id;
-        $existing = wp_cache_get($cache_key, 'simplekitqrcode');
+        $existing  = wp_cache_get($cache_key, 'simplekitqrcode');
+
         if (false === $existing) {
             // data is being adjusted at processing time directly from the plugin's table at the database, no caching is possible
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-            $existing = $wpdb->get_row($wpdb->prepare(
+            $existing = $wpdb->get_var($wpdb->prepare(
                 "SELECT id FROM %i WHERE post_id = %d",
                 $this->table_name,
                 $post_id
             ));
+            $existing = $existing ? (int) $existing : 0;
             wp_cache_set($cache_key, $existing, 'simplekitqrcode', 300);
         }
 
@@ -841,12 +964,16 @@ class SimpleKitQRCode {
                 array('%d', '%s', '%s', '%d', '%s')
             );
             wp_cache_delete('simplekitqrcode_stats', 'simplekitqrcode');
-            wp_cache_delete('simplekitqrcode_qr_' . $post_id, 'simplekitqrcode');
+            wp_cache_delete($cache_key, 'simplekitqrcode');
         }
     }
 
     private function generate_qr_code($data, $size = 400) {
         $qr_image = $this->generate_qr_image($data, $size);
+
+        if (is_wp_error($qr_image)) {
+            return $qr_image;
+        }
 
         ob_start();
         imagepng($qr_image);
@@ -857,12 +984,34 @@ class SimpleKitQRCode {
     }
 
     private function generate_qr_image($data, $size = 400) {
+        if (!$this->has_gd()) {
+            return new WP_Error(
+                'simplekitqrcode_gd_missing',
+                __('The PHP GD extension is required to generate QR codes.', 'simplekitqrcode')
+            );
+        }
+
         $matrix = $this->create_qr_matrix($data);
+        if (is_wp_error($matrix)) {
+            return $matrix;
+        }
+        if (!is_array($matrix) || empty($matrix)) {
+            return new WP_Error('simplekitqrcode_matrix', __('Could not build the QR code matrix.', 'simplekitqrcode'));
+        }
+
         $module_count = count($matrix);
-        $module_size = floor($size / $module_count);
+        $module_size  = (int) floor($size / $module_count);
+        if ($module_size < 1) {
+            return new WP_Error('simplekitqrcode_size', __('The requested QR code size is too small.', 'simplekitqrcode'));
+        }
+
         $actual_size = $module_size * $module_count;
 
         $image = imagecreatetruecolor($actual_size, $actual_size);
+        if (!$image) {
+            return new WP_Error('simplekitqrcode_image', __('Could not allocate the QR code image.', 'simplekitqrcode'));
+        }
+
         $white = imagecolorallocate($image, 255, 255, 255);
         $black = imagecolorallocate($image, 0, 0, 0);
 
@@ -870,7 +1019,7 @@ class SimpleKitQRCode {
 
         for ($row = 0; $row < $module_count; $row++) {
             for ($col = 0; $col < $module_count; $col++) {
-                if ($matrix[$row][$col]) {
+                if (!empty($matrix[$row][$col])) {
                     imagefilledrectangle(
                         $image,
                         $col * $module_size,
@@ -887,15 +1036,20 @@ class SimpleKitQRCode {
     }
 
     private function create_qr_matrix($data) {
+        require_once SIMPLEKITQRCODE_PLUGIN_DIR . 'includes/qrcode.php';
+
         return simplekitqrcode_encode($data);
     }
 
 }
 
-new SimpleKitQRCode();
-
-// Include additional modules
+// Include additional modules. The QR renderer is loaded lazily by create_qr_matrix(),
+// and the admin-only pages are not loaded on frontend requests.
 require_once SIMPLEKITQRCODE_PLUGIN_DIR . 'includes/backup.php';
-require_once SIMPLEKITQRCODE_PLUGIN_DIR . 'includes/help.php';
-require_once SIMPLEKITQRCODE_PLUGIN_DIR . 'includes/donate.php';
-require_once SIMPLEKITQRCODE_PLUGIN_DIR . 'includes/qrcode.php';
+
+if (is_admin()) {
+    require_once SIMPLEKITQRCODE_PLUGIN_DIR . 'includes/help.php';
+    require_once SIMPLEKITQRCODE_PLUGIN_DIR . 'includes/donate.php';
+}
+
+new SimpleKitQRCode();

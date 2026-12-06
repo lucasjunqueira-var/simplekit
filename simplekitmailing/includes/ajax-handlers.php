@@ -8,7 +8,12 @@ add_action('wp_ajax_simplekitmailing_collect', 'simplekitmailing_ajax_collect');
 add_action('wp_ajax_nopriv_simplekitmailing_collect', 'simplekitmailing_ajax_collect');
 
 function simplekitmailing_ajax_collect() {
-    check_ajax_referer('simplekitmailing_collect_nonce', 'nonce');
+    if (!check_ajax_referer('simplekitmailing_collect_nonce', 'nonce', false)) {
+        wp_send_json_error([
+            'code'    => 'simplekitmailing_nonce',
+            'message' => __('Your session expired. Please reload the page and try again.', 'simplekitmailing'),
+        ], 403);
+    }
 
     $email = sanitize_email(wp_unslash($_POST['email'] ?? ''));
     $agree = isset($_POST['agree']) && $_POST['agree'] === '1';
@@ -26,6 +31,30 @@ function simplekitmailing_ajax_collect() {
     if (!$list_id) {
         $lists = simplekitmailing_get_lists();
         $list_id = !empty($lists) ? (int) $lists[0]->id : 0;
+    }
+
+    // Throttle repeated submissions of the same address and bursts from one IP.
+    $client_ip = simplekitmailing_get_client_ip();
+    $email_key = 'skm_email_' . md5(strtolower($email) . '|' . (int) $list_id);
+
+    if (get_transient($email_key)) {
+        wp_send_json_error([
+            'message' => __('Please wait a moment before trying again.', 'simplekitmailing'),
+        ], 429);
+    }
+
+    $ip_key   = 'skm_ip_' . md5($client_ip);
+    $ip_count = $client_ip !== '' ? (int) get_transient($ip_key) : 0;
+
+    if ($client_ip !== '' && $ip_count >= 20) {
+        wp_send_json_error([
+            'message' => __('Too many requests. Please try again later.', 'simplekitmailing'),
+        ], 429);
+    }
+
+    set_transient($email_key, 1, 30);
+    if ($client_ip !== '') {
+        set_transient($ip_key, $ip_count + 1, 10 * MINUTE_IN_SECONDS);
     }
 
     // Validate additional fields according to configuration (per list)
@@ -138,13 +167,37 @@ function simplekitmailing_ajax_collect() {
 // Get client IP
 // ---------------------------------------------------------------------------
 function simplekitmailing_get_client_ip() {
-    if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
-        return sanitize_text_field(wp_unslash($_SERVER['HTTP_CLIENT_IP']));
-    } elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-        $forwarded_raw = sanitize_text_field(wp_unslash($_SERVER['HTTP_X_FORWARDED_FOR']));
-        $forwarded_for = explode(',', $forwarded_raw);
-        return sanitize_text_field(trim($forwarded_for[0]));
-    } else {
-        return sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'] ?? ''));
+    $remote = isset($_SERVER['REMOTE_ADDR'])
+        ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR']))
+        : '';
+    $ip = filter_var($remote, FILTER_VALIDATE_IP) ? $remote : '';
+
+    /**
+     * Only trust proxy headers when the site is behind a proxy that overwrites
+     * them. Spoofed headers must never reach the stored IP.
+     *
+     * @param bool $trust Default false.
+     */
+    if (!apply_filters('simplekitmailing_trust_proxy_headers', false)) {
+        return $ip;
     }
+
+    $candidates = [];
+
+    if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
+        $candidates[] = sanitize_text_field(wp_unslash($_SERVER['HTTP_CLIENT_IP']));
+    }
+
+    if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        $forwarded = explode(',', sanitize_text_field(wp_unslash($_SERVER['HTTP_X_FORWARDED_FOR'])));
+        $candidates = array_merge($candidates, array_map('trim', $forwarded));
+    }
+
+    foreach ($candidates as $candidate) {
+        if (filter_var($candidate, FILTER_VALIDATE_IP)) {
+            return $candidate;
+        }
+    }
+
+    return $ip;
 }

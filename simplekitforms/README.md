@@ -8,7 +8,7 @@ This plugin allows for the quick creation of forms that can be added to pages an
 - Quick embedding into pages and posts.
 - Review and manage responses directly on the dashboard.
 - Export responses as spreadsheets.
-- Spam protection using reCaptch or Akismet.
+- Spam protection using reCAPTCHA or Akismet.
 
 ## Available fields
 
@@ -20,7 +20,7 @@ The forms created can contain various types of information:
 - URL
 - Number
 - Phone number
-- Tetx area
+- Textarea
 - Checkboxes
 - Radio buttons
 - Dropdown selectors
@@ -28,7 +28,7 @@ The forms created can contain various types of information:
 
 ## How the plugin works
 
-After activating the plugin, first access the "settings" page in the SK Forms menu of your dashboard. The first adjustment to make is to define the spam protection for your forms. The recommended method is reCaptcha. To do this, you need to provide the keys supplied by the service, which can be created for free on the service's website at [https://www.google.com/recaptcha/](https://www.google.com/recaptcha/). Another form of spam protection is the use of Akismet. You can also proceed without protection, but this is not recommended. Next, define whether or not you want to log the IP address of the visitor who responds to your forms.
+After activating the plugin, first access the "settings" page in the SK Forms menu of your dashboard. The first adjustment to make is to define the spam protection for your forms. The recommended method is reCAPTCHA. To do this, you need to provide the keys supplied by the service, which can be created for free on the service's website at [https://www.google.com/recaptcha/](https://www.google.com/recaptcha/). Another form of spam protection is the use of Akismet. You can also proceed without protection, but this is not recommended. Next, define whether or not you want to log the IP address of the visitor who responds to your forms.
 
 <img width="1920" height="973" alt="forms01" src="https://github.com/user-attachments/assets/b86d10ce-5e95-4fde-8e23-8149c52f0098" />
 
@@ -48,7 +48,7 @@ Your form will be available along with the others you create on the "forms" page
 
 <img width="1920" height="973" alt="forms04" src="https://github.com/user-attachments/assets/2e3a3eff-8d63-446d-b9ea-1b6beaddacc5" />
 
-When editing a page or post where you want to include the form, simply add a "Simple Form Kit" block and, in that block's settings, specify which of your forms should appear. You can also adjust the form's rendering using the custom CSS field.
+When editing a page or post where you want to include the form, simply add a "Simple Kit Form" block and, in that block's settings, specify which of your forms should appear. You can also adjust the form's rendering using the custom CSS field.
 
 <img width="1920" height="973" alt="forms05" src="https://github.com/user-attachments/assets/58f827cd-88c1-4005-8032-4edfc4ce650b" />
 

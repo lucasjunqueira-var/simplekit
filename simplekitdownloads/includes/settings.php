@@ -38,12 +38,18 @@ function simplekitdownloads_sanitize_checkbox($value) {
 }
 
 /**
- * CSS is printed inside a <style> element. Removing "<" prevents any tag
- * breakout; "@import" is removed to avoid loading external resources.
+ * Global CSS is printed inside a <style> element, so it goes through the same
+ * policy used by the block: no tags, no @import, no remote url() and no legacy
+ * script vectors.
  */
 function simplekitdownloads_sanitize_css($css) {
+    if (function_exists('simplekitdownloads_sanitize_block_css')) {
+        return simplekitdownloads_sanitize_block_css($css);
+    }
+
     $css = sanitize_textarea_field((string) $css);
     $css = preg_replace('/@import[^;]*;?/i', '', $css);
+    $css = preg_replace('/url\s*\([^)]*\)/i', '', $css);
     return trim((string) $css);
 }
 
@@ -67,14 +73,21 @@ function simplekitdownloads_record_ip() {
 
 /**
  * Build the label of a download button.
+ *
+ * Custom text also supports the %version% placeholder.
  */
-function simplekitdownloads_button_label($version_label, $custom_text = '') {
-    if (trim((string) $custom_text) !== '') {
-        return trim((string) $custom_text);
+function simplekitdownloads_button_label($version_label, $custom_text = '', $is_current = false) {
+    $custom_text = trim((string) $custom_text);
+    $version_label = (string) $version_label;
+
+    if ($custom_text !== '') {
+        return str_replace('%version%', $version_label, $custom_text);
     }
-    if ($version_label === '' || $version_label === null) {
+
+    if ($is_current) {
         return simplekitdownloads_get_button_text();
     }
+
     return str_replace('%version%', $version_label, simplekitdownloads_get_button_text_version());
 }
 
@@ -88,6 +101,8 @@ function simplekitdownloads_page_setup() {
     ?>
     <div class="wrap">
         <h1><?php esc_html_e('Setup', 'simplekitdownloads'); ?></h1>
+
+        <?php settings_errors(); ?>
 
         <form method="post" action="options.php">
             <?php settings_fields('simplekitdownloads_settings'); ?>

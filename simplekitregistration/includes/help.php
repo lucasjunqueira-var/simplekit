@@ -13,7 +13,7 @@ function simplekitregistration_page_help() {
         <h1><?php esc_html_e('Help & Documentation', 'simplekitregistration'); ?></h1>
 
         <div style="margin-top:20px;background:#fff;border:1px solid #ddd;border-radius:8px;padding:30px;line-height:1.8;">
-            <h2 style="margin-top:0;color:#1d2327;"><?php esc_html_e('Simple Kit Registrarion', 'simplekitregistration'); ?></h2>
+            <h2 style="margin-top:0;color:#1d2327;"><?php esc_html_e('Simple Kit Registration', 'simplekitregistration'); ?></h2>
             <p><?php esc_html_e('This plugin aims to provide a simplified way to register applications on your website. With it, you can create forms that can be filled with information about the applications and also receive files, such as PDFs. The plugin also provides a tool to forward applications to independent reviewers, who do not need access to your website\'s editing panel.', 'simplekitregistration'); ?></p>
 
             <h3 style="color:#1d2327;"><?php esc_html_e('Highlights', 'simplekitregistration'); ?></h3>
@@ -33,7 +33,7 @@ function simplekitregistration_page_help() {
                 <li><?php esc_html_e('URL', 'simplekitregistration'); ?></li>
                 <li><?php esc_html_e('Number', 'simplekitregistration'); ?></li>
                 <li><?php esc_html_e('Phone number', 'simplekitregistration'); ?></li>
-                <li><?php esc_html_e('Tetx area', 'simplekitregistration'); ?></li>
+                <li><?php esc_html_e('Text area', 'simplekitregistration'); ?></li>
                 <li><?php esc_html_e('Checkboxes', 'simplekitregistration'); ?></li>
                 <li><?php esc_html_e('Radio buttons', 'simplekitregistration'); ?></li>
                 <li><?php esc_html_e('Dropdown selectors', 'simplekitregistration'); ?></li>
@@ -104,22 +104,12 @@ function simplekitregistration_donation_notice() {
         return;
     }
     ?>
-    <div class="notice notice-info is-dismissible" id="simplekitregistration-donation-notice">
+    <div class="notice notice-info is-dismissible" id="simplekitregistration-donation-notice" data-nonce="<?php echo esc_attr(wp_create_nonce('simplekitregistration_dismiss_donation')); ?>">
         <p>
-            <?php esc_html_e('This is a free plugin. If you find its features useful, please consider making a donation of any amount to its creator. To do so, Please access the Donate sub menu.', 'simplekitregistration'); ?>
+            <?php esc_html_e('This is a free plugin. If you find its features useful, please consider making a donation of any amount to its creator. To do so, please open the Donate submenu.', 'simplekitregistration'); ?>
             <a href="<?php echo esc_url(admin_url('admin.php?page=simplekitregistration-donate')); ?>" class="button button-small" style="margin-left:10px;"><?php esc_html_e('Donate', 'simplekitregistration'); ?></a>
         </p>
     </div>
-    <script>
-    jQuery(document).ready(function($) {
-        $(document).on('click', '#simplekitregistration-donation-notice .notice-dismiss', function() {
-            $.post(ajaxurl, {
-                action: 'simplekitregistration_dismiss_donation',
-                _ajax_nonce: '<?php echo esc_js(wp_create_nonce('simplekitregistration_dismiss_donation')); ?>'
-            });
-        });
-    });
-    </script>
     <?php
 }
 

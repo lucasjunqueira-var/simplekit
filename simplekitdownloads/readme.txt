@@ -3,7 +3,7 @@ Contributors: lucasjunqueira
 Tags: downloads, download manager, statistics, files, gutenberg
 Requires at least: 6.8
 Tested up to: 7.1
-Stable tag: 1.4.0
+Stable tag: 1.4.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -30,6 +30,7 @@ Features:
 * Statistics records are preserved when a download or version is deleted.
 * Setup page with button texts, global CSS and an option to record the visitor IP address.
 * JSON backup including settings, downloads, versions and statistics.
+* Privacy tools: policy text, personal data exporter and eraser for recorded IP addresses.
 
 == Frequently Asked Questions ==
 
@@ -51,9 +52,40 @@ No. Only URLs on the same domain of the site are accepted, in order to avoid ope
 
 = Which files can be uploaded? =
 
-Server executable file types such as PHP, CGI and shell scripts are blocked. All other files are accepted, limited by the maximum upload size configured on the server.
+Server executable file types (PHP, CGI, shell scripts) and browser-active types (HTML, SVG, XML, JavaScript) are blocked, because a download folder inside `uploads/` could otherwise be rendered by the browser. All other files are accepted, limited by the maximum upload size configured on the server.
+
+= Where are uploaded files stored? =
+
+Files are stored in `wp-content/uploads/simplekitdownloads/` and are served only through the plugin download endpoint. The folder contains an `.htaccess` file that denies direct access on Apache and LiteSpeed. On nginx, add an equivalent rule to the server configuration so the folder is not served directly.
+
+= How are IP addresses handled? =
+
+IP recording is optional. When enabled, the address is stored with each download record. The plugin registers privacy policy text plus a personal data exporter and eraser, and the Statistics screen has a maintenance form that deletes records older than a chosen number of days.
 
 == Changelog ==
+
+= 1.4.2 =
+* Backup files are written to a protected folder that denies direct access: the Backup screen uses a random name and deletes the file after the download, and the deactivation snapshot is stored there too.
+* Deactivation now writes a JSON snapshot and removes the plugin tables; activation restores the snapshot, including on multisite.
+* New `uninstall.php` removes tables, options, user meta, uploaded files and backups.
+* Backup import validates every row first and runs inside a transaction, with a size limit and an explicit confirmation checkbox.
+* Uploaded HTML, SVG, XML and JavaScript files are rejected and direct access to the plugin uploads folder is denied.
+* Download statistics ignore repeated requests from the same address within two seconds and report insert failures.
+* Privacy policy text, personal data exporter/eraser and a retention action on the Statistics screen.
+* Global button CSS now uses the same sanitizer as the block CSS.
+* Setup screen shows the settings save notice; translations are loaded automatically by WordPress from the `languages` folder.
+* Schema version is stored separately from the plugin version, the versions table gains a `(download_id, version_sort)` index and timestamps are written with the site timezone.
+* Server-side file repair only scans the uploads folder when the recorded file is missing; suffix HTTP ranges are handled correctly.
+* The donation notice script moved to an enqueued inline script.
+
+= 1.4.1 =
+* Block is now registered from `block.json` with `apiVersion` 3 and a server-side `render.php`.
+* Block wrapper now uses the standard `get_block_wrapper_attributes()` contract, so alignment, anchor and custom class names are preserved.
+* Custom button CSS set in the block is scoped to the block instance and is only accepted from users allowed to post unfiltered HTML.
+* `%version%` is now replaced inside custom button texts, matching the label preview in the editor.
+* Deleted versions no longer leave the block pointing to a broken download; the block falls back to the current version.
+* Editor data is loaded once with two queries instead of one query per download, and block strings are now translatable.
+* Editor and front-end blocks share a single rendering function, so the block and the `[simplekitdownloads]` shortcode always produce the same markup.
 
 = 1.4.0 =
 * Simple Kit plugins normalization

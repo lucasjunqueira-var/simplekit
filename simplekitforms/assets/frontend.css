@@ -1,0 +1,131 @@
+/* Simple Kit Forms - shared frontend styles (block and shortcode) */
+
+.simplekitforms-form-block {
+    max-width: 600px;
+    margin: 20px 0;
+    padding: 20px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    background: #f9f9f9;
+}
+
+.simplekitforms-form-block h3 {
+    margin-top: 0;
+    color: #333;
+}
+
+.simplekitforms-form-block .sf-field {
+    margin-bottom: 16px;
+}
+
+.simplekitforms-form-block .sf-field label,
+.simplekitforms-form-block .sf-field legend {
+    display: block;
+    margin-bottom: 4px;
+    font-weight: 600;
+}
+
+.simplekitforms-form-block .sf-field fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.simplekitforms-form-block .sf-field label.sf-checkbox-label,
+.simplekitforms-form-block .sf-field label.sf-radio-label {
+    font-weight: 400;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 2px;
+}
+
+.simplekitforms-form-block .sf-field .required-star {
+    color: #d63638;
+}
+
+.simplekitforms-form-block .sf-field input[type="text"],
+.simplekitforms-form-block .sf-field input[type="email"],
+.simplekitforms-form-block .sf-field input[type="password"],
+.simplekitforms-form-block .sf-field input[type="url"],
+.simplekitforms-form-block .sf-field input[type="number"],
+.simplekitforms-form-block .sf-field input[type="tel"],
+.simplekitforms-form-block .sf-field textarea,
+.simplekitforms-form-block .sf-field select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+    font-size: 14px;
+}
+
+.simplekitforms-form-block .sf-field textarea {
+    min-height: 100px;
+}
+
+.simplekitforms-form-block .sf-field-description {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: #555;
+}
+
+.simplekitforms-form-block .sf-submit {
+    background: #0073aa;
+    color: #fff;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+.simplekitforms-form-block .sf-submit:hover {
+    background: #005a87;
+}
+
+.simplekitforms-form-block .sf-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.simplekitforms-form-block .sf-submit:focus-visible,
+.simplekitforms-form-block input:focus-visible,
+.simplekitforms-form-block textarea:focus-visible,
+.simplekitforms-form-block select:focus-visible {
+    outline: 3px solid #0073aa;
+    outline-offset: 2px;
+}
+
+.simplekitforms-form-block .sf-message {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 4px;
+    display: none;
+    white-space: pre-line;
+}
+
+.simplekitforms-form-block .sf-message.error {
+    display: block;
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.simplekitforms-form-block .sf-message.success {
+    display: block;
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.simplekitforms-form-block .sf-thank-you {
+    padding: 20px;
+    text-align: center;
+    font-size: 16px;
+    color: #155724;
+    background: #d4edda;
+    border: 1px solid #c3e6cb;
+    border-radius: 4px;
+}

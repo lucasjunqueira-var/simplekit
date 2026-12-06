@@ -2,6 +2,26 @@
 defined('ABSPATH') or exit;
 
 // ---------------------------------------------------------------------------
+// Unsubscribe tokens.
+//
+// Nonces are tied to the session that generated them, so they cannot be used in
+// an e-mail opened in another browser. These tokens are stateless HMACs.
+// ---------------------------------------------------------------------------
+function simplekitmailing_unsubscribe_token($email, $list_id = 0) {
+    $email = strtolower(sanitize_email((string) $email));
+
+    return hash_hmac('sha256', $email . '|' . (int) $list_id, wp_salt('auth'));
+}
+
+function simplekitmailing_verify_unsubscribe_token($email, $list_id, $token) {
+    if (!is_string($token) || $token === '' || !is_email($email)) {
+        return false;
+    }
+
+    return hash_equals(simplekitmailing_unsubscribe_token($email, $list_id), $token);
+}
+
+// ---------------------------------------------------------------------------
 // Unsubscribe endpoint via link in email
 // ---------------------------------------------------------------------------
 add_action('init', 'simplekitmailing_unsubscribe_handler');
@@ -12,10 +32,14 @@ function simplekitmailing_unsubscribe_handler() {
     }
 
     $email   = sanitize_email(wp_unslash($_GET['email'] ?? ''));
+    $token   = sanitize_text_field(wp_unslash($_GET['skm_token'] ?? ''));
     $nonce   = sanitize_text_field(wp_unslash($_GET['nonce'] ?? ''));
     $list_id = isset($_GET['list_id']) ? absint($_GET['list_id']) : 0;
 
-    if (!is_email($email) || !wp_verify_nonce($nonce, 'sm_unsubscribe_' . $email)) {
+    $valid_token = simplekitmailing_verify_unsubscribe_token($email, $list_id, $token);
+    $valid_nonce = $nonce !== '' && wp_verify_nonce($nonce, 'sm_unsubscribe_' . $email);
+
+    if (!is_email($email) || (!$valid_token && !$valid_nonce)) {
         wp_die(esc_html__('Invalid or expired unsubscribe link.', 'simplekitmailing'), esc_html__('Error', 'simplekitmailing'), ['response' => 403]);
     }
 

@@ -2,9 +2,9 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Simple Kit Accessibility 1.0.0\n"
+"Project-Id-Version: Simple Kit Accessibility 1.4.1\n"
 "Report-Msgid-Bugs-To: https://github.com/lucasjunqueira-var/simplekit\n"
-"POT-Creation-Date: 2026-10-23 18:34+0000\n"
+"POT-Creation-Date: 2026-11-02 11:50+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -21,7 +21,7 @@ msgstr ""
 msgid "Accessibility"
 msgstr ""
 
-#: includes/frontend.php:471 includes/settings.php:19
+#: includes/frontend.php:477 includes/settings.php:19
 msgid "Accessibility tools"
 msgstr ""
 
@@ -33,16 +33,16 @@ msgstr ""
 msgid "Accessible name of the close button."
 msgstr ""
 
-#: includes/help.php:18
-msgid "Add reading tools to your site: text size, line spacing, letter spacing and high contrast. Visitors control everything from a small floating panel."
-msgstr ""
-
-#: includes/help.php:48
-msgid "Add the data-skacc-action attribute to any element, or use the shortcode, to create your own controls:"
+#: includes/help.php:34
+msgid "Adjust the button: optional text, accessible name, optional image, size, shape, background color, text color and hover color. When neither an image nor a text is provided, the plugin uses the universal access icon."
 msgstr ""
 
 #: includes/setup.php:247
 msgid "Advanced"
+msgstr ""
+
+#: includes/help.php:31
+msgid "After activating the plugin, open the settings page in the SK Accessibility menu and choose whether and where the button should appear."
 msgstr ""
 
 #: includes/setup.php:238
@@ -57,15 +57,19 @@ msgstr ""
 msgid "Any element can drive the adjustments:"
 msgstr ""
 
+#: includes/help.php:45
+msgid "Any element of the page can drive the adjustments through the data-skacc-action attribute:"
+msgstr ""
+
 #: includes/setup.php:313
 msgid "Approximate preview of the button and the panel. The final result depends on the theme."
 msgstr ""
 
-#: includes/help.php:25
-msgid "A public JavaScript API so any element of the page can drive the adjustments."
+#: includes/help.php:63
+msgid "Are the visitor choices sent to the server?"
 msgstr ""
 
-#: includes/help.php:53
+#: includes/help.php:54
 msgid "Available actions: font-up, font-down, font-reset, line-up, line-down, line-reset, letter-up, letter-down, letter-reset, contrast, reset-all and panel."
 msgstr ""
 
@@ -109,8 +113,8 @@ msgstr ""
 msgid "Button text"
 msgstr ""
 
-#: includes/help.php:34
-msgid "By default the settings of each visitor are not saved: every new page starts from the original state. Change \"Remember choices\" on the Setup page to keep the choices in the browser."
+#: includes/help.php:71
+msgid "Can I use the plugin with a page builder?"
 msgstr ""
 
 #: includes/setup.php:205
@@ -129,8 +133,8 @@ msgstr ""
 msgid "Color palette overrides"
 msgstr ""
 
-#: includes/help.php:31
-msgid "Configure the floating button and the panel on the Setup page. The adjustments are applied by adding classes to the html element, so no page reload is needed."
+#: includes/help.php:37
+msgid "Configure the panel: background, text and border colors, font size, width and corner radius. You can also replace the texts shown in the panel, from its title to the labels of each action."
 msgstr ""
 
 #: includes/setup.php:243
@@ -157,11 +161,11 @@ msgstr ""
 msgid "Custom CSS"
 msgstr ""
 
-#: includes/help.php:46 includes/setup.php:371
+#: includes/help.php:43 includes/setup.php:371
 msgid "Custom triggers"
 msgstr ""
 
-#: includes/frontend.php:439 includes/settings.php:42
+#: includes/frontend.php:444 includes/settings.php:42
 msgid "Decrease"
 msgstr ""
 
@@ -181,6 +185,14 @@ msgstr ""
 msgid "Distance from the top or bottom edge, in pixels. Used by the top and bottom positions."
 msgstr ""
 
+#: includes/setup.php:277
+msgid "Do not remember (default)"
+msgstr ""
+
+#: includes/help.php:59
+msgid "Does the plugin change the theme files?"
+msgstr ""
+
 #: includes/admin-menu.php:41 includes/admin-menu.php:42 includes/donate.php:13
 msgid "Donate"
 msgstr ""
@@ -189,20 +201,16 @@ msgstr ""
 msgid "Donate with PayPal button"
 msgstr ""
 
-#: includes/setup.php:277
-msgid "Do not remember (default)"
-msgstr ""
-
 #: includes/setup.php:146
 msgid "Entire site"
 msgstr ""
 
-#: includes/setup.php:127
-msgid "Floating button"
+#: includes/help.php:40
+msgid "Even if you use the floating button by default on your site, it is possible to prevent it from being displayed on an individual page or post basis."
 msgstr ""
 
-#: includes/help.php:24
-msgid "Floating button in eight positions, with configurable size, shape, colors, image and texts."
+#: includes/setup.php:127
+msgid "Floating button"
 msgstr ""
 
 #: includes/setup.php:223
@@ -210,7 +218,11 @@ msgid "Font size"
 msgstr ""
 
 #: includes/help.php:23
-msgid "Four independent adjustments, each with increase, decrease and reset actions."
+msgid "Four adjustments with increase, decrease and reset: text size, line spacing and letter spacing, plus a high contrast toggle."
+msgstr ""
+
+#: includes/help.php:57
+msgid "Frequently asked questions"
 msgstr ""
 
 #: includes/admin-menu.php:32 includes/admin-menu.php:33
@@ -261,12 +273,8 @@ msgstr ""
 msgid "Image alternative text"
 msgstr ""
 
-#: includes/frontend.php:440 includes/settings.php:41
-msgid "Increase"
-msgstr ""
-
-#: includes/setup.php:237
-msgid "Increase action"
+#: includes/help.php:26
+msgid "Implements JavaScript methods so that your theme can use the accessibility features, even if the floating button is not enabled."
 msgstr ""
 
 #: includes/setup.php:223
@@ -277,8 +285,16 @@ msgstr ""
 msgid "In pixels. On small screens the panel uses the available width."
 msgstr ""
 
-#: includes/help.php:56
-msgid "JavaScript API"
+#: includes/help.php:18
+msgid "Include accessibility tools for the text on your website."
+msgstr ""
+
+#: includes/frontend.php:445 includes/settings.php:41
+msgid "Increase"
+msgstr ""
+
+#: includes/setup.php:237
+msgid "Increase action"
 msgstr ""
 
 #: includes/settings.php:39
@@ -321,12 +337,24 @@ msgstr ""
 msgid "Moves the button up or down from the vertical center. Negative values move it up. Used by the middle left and middle right positions."
 msgstr ""
 
-#: includes/frontend.php:489 includes/settings.php:47
+#: includes/help.php:60
+msgid "No. The adjustments are applied by classes on the html element and, in the measured method, by inline font sizes that are restored when the visitor returns to the original state."
+msgstr ""
+
+#: includes/help.php:64
+msgid "No. When the \"Remember choices\" option is enabled, the state is stored only in the browser, using local or session storage."
+msgstr ""
+
+#: includes/frontend.php:510 includes/settings.php:47
 msgid "Off"
 msgstr ""
 
 #: includes/settings.php:46
 msgid "On"
+msgstr ""
+
+#: includes/help.php:24
+msgid "Optional floating button in eight positions, with configurable size, shape, colors, optional image and optional text."
 msgstr ""
 
 #: includes/setup.php:168
@@ -359,10 +387,6 @@ msgstr ""
 
 #: includes/setup.php:154
 msgid "Position"
-msgstr ""
-
-#: includes/help.php:40
-msgid "Positions anchored to a side use the edge distances. Positions centered on an axis use the center shift to move the button away from the center of that axis; negative values move it up or to the left."
 msgstr ""
 
 #: includes/setup.php:145
@@ -405,7 +429,7 @@ msgstr ""
 msgid "Remove image"
 msgstr ""
 
-#: includes/frontend.php:441 includes/frontend.php:488 includes/settings.php:43
+#: includes/frontend.php:446 includes/frontend.php:509 includes/settings.php:43
 msgid "Reset"
 msgstr ""
 
@@ -465,10 +489,6 @@ msgstr ""
 msgid "Text color"
 msgstr ""
 
-#: includes/setup.php:229
-msgid "Texts"
-msgstr ""
-
 #: includes/settings.php:37
 msgid "Text size"
 msgstr ""
@@ -481,16 +501,16 @@ msgstr ""
 msgid "Text size method"
 msgstr ""
 
+#: includes/setup.php:229
+msgid "Texts"
+msgstr ""
+
 #: includes/donate.php:31
 msgid "Thank you for your support!"
 msgstr ""
 
-#: includes/help.php:61
-msgid "The API is available on every page where the plugin is enabled, even when the floating button is hidden."
-msgstr ""
-
-#: includes/help.php:26
-msgid "The button can be hidden on individual posts, pages or any public custom post type."
+#: includes/help.php:68
+msgid "The default method multiplies the size inherited from the parent element. Themes that declare sizes in pixels keep working, but the original size of each element is not preserved. On those sites, switch the text size method to \"Measured per element\". A few very specific cases may still need rules in the Custom CSS field."
 msgstr ""
 
 #: includes/setup.php:258
@@ -509,16 +529,12 @@ msgstr ""
 msgid "The reading tools stay available for custom triggers on this page. Only the floating button is hidden."
 msgstr ""
 
-#: includes/help.php:37
-msgid "The text size can be applied by CSS selectors (default) or by measuring each text element in the browser. The measured method preserves the sizes defined by themes that use pixels and by page builders, at the cost of a little more processing when the page changes."
+#: includes/help.php:50
+msgid "The same result is available as a shortcode:"
 msgstr ""
 
 #: includes/donate.php:16
 msgid "This is a free plugin. If you find its features useful, please consider making a donation of any amount to its creator, Lucas Junqueira. To do so, use the form below to donate via PayPal."
-msgstr ""
-
-#: includes/help.php:43
-msgid "To hide the button on a specific content, uncheck the option in the Simple Kit Accessibility box of the editor sidebar."
 msgstr ""
 
 #: includes/settings.php:90
@@ -533,16 +549,16 @@ msgstr ""
 msgid "Top right"
 msgstr ""
 
+#: includes/admin-menu.php:77
+msgid "Use this image"
+msgstr ""
+
 #: includes/setup.php:239
 msgid "Used by the per-group reset buttons."
 msgstr ""
 
 #: includes/setup.php:210
 msgid "Used by the rounded square shape."
-msgstr ""
-
-#: includes/admin-menu.php:77
-msgid "Use this image"
 msgstr ""
 
 #: includes/setup.php:161
@@ -565,3 +581,14 @@ msgstr ""
 msgid "Where to show the button"
 msgstr ""
 
+#: includes/help.php:67
+msgid "Why does the text size not change on some themes?"
+msgstr ""
+
+#: includes/help.php:25
+msgid "Works with themes that declare sizes in pixels, not only with themes based on rem or em."
+msgstr ""
+
+#: includes/help.php:72
+msgid "Yes. The measured method was designed for pages with inline sizes, which is the usual output of builders such as Elementor and Divi. The text containers used by the adjustments can also be extended with the simplekitaccessibility_text_selectors filter."
+msgstr ""

@@ -1,0 +1,36 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "simplekitregistration/access",
+	"title": "Simple Kit Registration Access",
+	"category": "widgets",
+	"icon": "lock",
+	"description": "Restricted area where evaluators log in to review the responses of the forms they can access.",
+	"keywords": [ "registration", "evaluator", "restricted", "login", "avaliador" ],
+	"textdomain": "simplekitregistration",
+	"attributes": {
+		"heading": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"align": [ "wide", "full" ],
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"customClassName": true
+	},
+	"editorScript": "simplekitregistration-block",
+	"editorStyle": "simplekitregistration-editor",
+	"style": "simplekitregistration-frontend",
+	"render": "file:./render.php",
+	"example": {
+		"attributes": {
+			"heading": ""
+		}
+	}
+}

@@ -13,9 +13,14 @@
     $(document).on('click', '.simplesharing-upload-btn', function(e) {
         e.preventDefault();
 
+        if ('undefined' === typeof wp || !wp.media) {
+            return;
+        }
+
         var button    = $(this);
         var targetId  = button.data('target');
         var targetEl  = $('#' + targetId);
+        var idTarget  = button.data('id-target');
 
         var frame = wp.media({
             title:    simplekitsharing_admin.media_title || 'Select or Upload Image',
@@ -26,6 +31,12 @@
         frame.on('select', function() {
             var attachment = frame.state().get('selection').first().toJSON();
             targetEl.val(attachment.url).trigger('change');
+
+            // Keep the attachment ID next to the URL so the front end can
+            // resolve the correct image size.
+            if (idTarget) {
+                $('#' + idTarget).val(attachment.id || '');
+            }
 
             // Update image preview inside a .simplesharing-image-wrapper (settings page)
             var wrapper = button.closest('.simplesharing-image-wrapper');
@@ -60,6 +71,23 @@
         });
 
         frame.open();
+    });
+
+    // -----------------------------------------------------------------------
+    // Donation notice dismissal
+    // -----------------------------------------------------------------------
+    $(document).on('click', '#simplekitsharing-donation-notice .notice-dismiss', function() {
+        var config = window.simplekitsharing_admin || {};
+        var $notice = $('#simplekitsharing-donation-notice');
+
+        if (!config.ajax_url) {
+            return;
+        }
+
+        $.post(config.ajax_url, {
+            action: 'simplekitsharing_dismiss_donation',
+            _ajax_nonce: $notice.data('nonce') || ''
+        });
     });
 
 })(jQuery);

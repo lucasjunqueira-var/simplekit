@@ -3,7 +3,7 @@
  * Plugin Name: Simple Kit Mailing
  * Plugin URI:  https://github.com/lucasjunqueira-var/simplekit
  * Description: Manage contact registration and send messages to a limited numbers of recipients.
- * Version:     1.4.0
+ * Version:     1.4.3
  * Requires at least: 6.8
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -16,7 +16,8 @@
 
 defined('ABSPATH') or exit;
 
-define('SIMPLEKITMAILING_VERSION', '1.4.0');
+define('SIMPLEKITMAILING_VERSION', '1.4.3');
+define('SIMPLEKITMAILING_DB_VERSION', '1.1');
 define('SIMPLEKITMAILING_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SIMPLEKITMAILING_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -26,26 +27,107 @@ define('SIMPLEKITMAILING_PLUGIN_URL', plugin_dir_url(__FILE__));
 register_activation_hook(__FILE__, 'simplekitmailing_activate');
 register_deactivation_hook(__FILE__, 'simplekitmailing_deactivate');
 
-function simplekitmailing_activate() {
+/**
+ * Blog IDs that must be prepared or cleaned.
+ *
+ * @return int[]
+ */
+function simplekitmailing_site_ids() {
+    if (!is_multisite()) {
+        return [0];
+    }
+
+    return array_map('intval', (array) get_sites(['fields' => 'ids', 'number' => 0]));
+}
+
+/**
+ * Prepare one site: tables, default lists, cron and the deactivation snapshot.
+ */
+function simplekitmailing_setup_site() {
     simplekitmailing_create_tables();
     simplekitmailing_create_default_lists();
     simplekitmailing_schedule_cron();
-    flush_rewrite_rules();
+    update_option('simplekitmailing_db_version', SIMPLEKITMAILING_DB_VERSION);
 
+    if (function_exists('simplekitmailing_import_from_backup_file')) {
+        simplekitmailing_import_from_backup_file();
+    }
 }
 
-function simplekitmailing_deactivate() {
-    wp_clear_scheduled_hook('simplekitmailing_cron_send');
-    wp_clear_scheduled_hook('simplekitmailing_cleanup_pending_cron');
+function simplekitmailing_activate($network_wide = false) {
+    $blog_ids = $network_wide ? simplekitmailing_site_ids() : [0];
 
-    // Export all data to JSON backup before dropping tables
-    $data    = simplekitmailing_export_backup();
-    $json    = wp_json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-    $filepath = simplekitmailing_backup_file_path();
-    file_put_contents($filepath, $json);
+    foreach ($blog_ids as $blog_id) {
+        if ($blog_id > 0) {
+            switch_to_blog($blog_id);
+        }
 
-    // Drop all plugin tables
-    simplekitmailing_drop_tables();
+        simplekitmailing_setup_site();
+
+        if ($blog_id > 0) {
+            restore_current_blog();
+        }
+    }
+}
+
+/**
+ * Persist a JSON snapshot and only then remove the tables.
+ */
+function simplekitmailing_deactivate($network_wide = false) {
+    $blog_ids = $network_wide ? simplekitmailing_site_ids() : [0];
+
+    foreach ($blog_ids as $blog_id) {
+        if ($blog_id > 0) {
+            switch_to_blog($blog_id);
+        }
+
+        wp_clear_scheduled_hook('simplekitmailing_cron_send');
+        wp_clear_scheduled_hook('simplekitmailing_cleanup_pending_cron');
+
+        if (function_exists('simplekitmailing_write_deactivation_backup')
+            && simplekitmailing_write_deactivation_backup()
+        ) {
+            simplekitmailing_drop_tables();
+        }
+
+        if ($blog_id > 0) {
+            restore_current_blog();
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Schema upgrades
+// ---------------------------------------------------------------------------
+add_action('plugins_loaded', 'simplekitmailing_maybe_upgrade_schema');
+
+function simplekitmailing_maybe_upgrade_schema() {
+    if (get_option('simplekitmailing_db_version') === SIMPLEKITMAILING_DB_VERSION) {
+        return;
+    }
+
+    simplekitmailing_create_tables();
+    update_option('simplekitmailing_db_version', SIMPLEKITMAILING_DB_VERSION);
+
+    // Remove the public snapshot left by 1.4.1 and older once the tables are
+    // populated again.
+    if (function_exists('simplekitmailing_legacy_backup_file_path')) {
+        global $wpdb;
+
+        $legacy = simplekitmailing_legacy_backup_file_path();
+
+        if ($legacy !== '' && is_file($legacy)) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+            $subscribers = (int) $wpdb->get_var($wpdb->prepare(
+                'SELECT COUNT(*) FROM %i',
+                $wpdb->prefix . 'sm_subscribers'
+            ));
+
+            if ($subscribers > 0) {
+                wp_delete_file($legacy);
+            }
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -117,7 +199,8 @@ function simplekitmailing_create_tables() {
         status VARCHAR(20) DEFAULT 'pending',
         total INT UNSIGNED DEFAULT 0,
         sent INT UNSIGNED DEFAULT 0,
-        last_sent_at DATETIME NULL
+        last_sent_at DATETIME NULL,
+        last_subscriber_id BIGINT UNSIGNED NOT NULL DEFAULT 0
     ) $charset;";
 
     $table_pending = $wpdb->prefix . 'sm_pending';
@@ -273,11 +356,71 @@ function simplekitmailing_schedule_cron() {
 }
 
 // ---------------------------------------------------------------------------
-// Load translations (remove?)
+// Load translations
 // ---------------------------------------------------------------------------
-//add_action('plugins_loaded', function () {
-//    load_plugin_textdomain('simplekitmailing', false, dirname(plugin_basename(__FILE__)) . '/languages');
-//});
+add_action('init', 'simplekitmailing_load_textdomain');
+
+function simplekitmailing_load_textdomain() {
+    load_plugin_textdomain(
+        'simplekitmailing',
+        false,
+        dirname(plugin_basename(__FILE__)) . '/languages'
+    );
+}
+
+// ---------------------------------------------------------------------------
+// Secret encryption (SMTP password and reCAPTCHA secret key)
+// ---------------------------------------------------------------------------
+function simplekitmailing_get_encryption_key() {
+    return hash('sha256', wp_salt('auth'), true);
+}
+
+/**
+ * Encrypt a secret. Values that are already encrypted are returned unchanged.
+ *
+ * @param string $value Plain value.
+ * @return string
+ */
+function simplekitmailing_encrypt_value($value) {
+    $value = (string) $value;
+
+    if ($value === '' || strpos($value, 'skm1:') === 0 || !function_exists('openssl_encrypt')) {
+        return $value;
+    }
+
+    $iv     = openssl_random_pseudo_bytes(16);
+    $cipher = openssl_encrypt($value, 'AES-256-CBC', simplekitmailing_get_encryption_key(), OPENSSL_RAW_DATA, $iv);
+
+    if ($cipher === false) {
+        return $value;
+    }
+
+    return 'skm1:' . base64_encode($iv . $cipher);
+}
+
+/**
+ * Decrypt a secret. Plain values (legacy) are returned unchanged.
+ *
+ * @param string $value Stored value.
+ * @return string
+ */
+function simplekitmailing_decrypt_value($value) {
+    $value = (string) $value;
+
+    if ($value === '' || strpos($value, 'skm1:') !== 0 || !function_exists('openssl_decrypt')) {
+        return $value;
+    }
+
+    $decoded = base64_decode(substr($value, 5), true);
+    if ($decoded === false || strlen($decoded) <= 16) {
+        return '';
+    }
+
+    $iv    = substr($decoded, 0, 16);
+    $plain = openssl_decrypt(substr($decoded, 16), 'AES-256-CBC', simplekitmailing_get_encryption_key(), OPENSSL_RAW_DATA, $iv);
+
+    return $plain === false ? '' : $plain;
+}
 
 
 // ---------------------------------------------------------------------------
@@ -294,4 +437,5 @@ require_once SIMPLEKITMAILING_PLUGIN_DIR . 'includes/block.php';
 require_once SIMPLEKITMAILING_PLUGIN_DIR . 'includes/unsubscribe.php';
 require_once SIMPLEKITMAILING_PLUGIN_DIR . 'includes/double-optin.php';
 require_once SIMPLEKITMAILING_PLUGIN_DIR . 'includes/protection.php';
+require_once SIMPLEKITMAILING_PLUGIN_DIR . 'includes/privacy.php';
 require_once SIMPLEKITMAILING_PLUGIN_DIR . 'includes/help.php';

@@ -3,7 +3,7 @@ Contributors: chokito76
 Tags: redirect, seo, posts, pages
 Requires at least: 6.8
 Tested up to: 7.1
-Stable tag: 1.4.0
+Stable tag: 1.4.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -31,7 +31,7 @@ Simple Kit Redirect adds one field to the post and page editor. Fill in a destin
 
 1. Upload the `simplekitredirect` folder to `/wp-content/plugins/`.
 2. Activate the plugin through the **Plugins** screen.
-3. Edit a post or page and use the **Simple Kit Redirect** box in the sidebar.
+3. Edit a post or page and use the **Simple Kit Redirect** panel in the block editor sidebar (or the meta box in the classic editor).
 
 == Frequently Asked Questions ==
 
@@ -59,9 +59,29 @@ Browsers and search engines cache permanent redirects. Clear the browser cache o
 
 == Changelog ==
 
+= 1.4.2 =
+* Query-string preservation is limited to same-host targets by default; external targets need an explicit filter.
+* Nonces, tokens, passwords, e-mail keys and similar sensitive parameters are never forwarded to a redirect target.
+* The text domain is loaded, so admin strings are translatable on self-hosted installs.
+* The donation notice uses an enqueued `assets/admin.js` with a jQuery dependency instead of an inline script.
+* Uninstall removes the donation dismissal user meta as well as the two redirect meta keys.
+* The loop guard uses the canonical site scheme/host instead of raw request headers.
+* The sidebar validation also rejects URL credentials and control characters.
+* The no-op activation/deactivation hooks were removed and admin asset scoping is stricter.
+
+= 1.4.1 =
+* The redirect settings are available in a Gutenberg document sidebar (`PluginDocumentSettingPanel`), not only in the classic meta box.
+* Both redirect meta keys are registered with `register_post_meta()` (`show_in_rest`, sanitize and `edit_post` auth callbacks), so the block editor can read and save them through the entity store.
+* The classic meta box is kept for the classic editor but is no longer duplicated inside the block editor.
+* Editor strings are translatable through `wp_set_script_translations()`, and the URL is validated inline before it is saved.
+
 = 1.0.0 =
 * Initial release
 
 == Upgrade Notice ==
 
+= 1.4.2 =
+Security and i18n fixes. Review the query-string forwarding defaults if you redirect to external domains.
+
+= 1.0.0 =
 Initial release.

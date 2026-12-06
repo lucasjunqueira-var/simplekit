@@ -61,6 +61,42 @@ function simplekitdownloads_render_statistics_overview() {
     global $wpdb;
     $log_table = simplekitdownloads_table('log');
 
+    $purge_message = '';
+    $purge_type    = 'success';
+
+    if (isset($_POST['skd_purge_action'])
+        && sanitize_text_field(wp_unslash($_POST['skd_purge_action'])) === 'purge'
+    ) {
+        check_admin_referer('simplekitdownloads_purge_stats');
+
+        $days = isset($_POST['skd_purge_days']) ? absint($_POST['skd_purge_days']) : 0;
+
+        if ($days <= 0) {
+            $purge_message = __('Please enter the number of days to keep.', 'simplekitdownloads');
+            $purge_type    = 'error';
+        } else {
+            $cutoff = wp_date('Y-m-d H:i:s', time() - ($days * DAY_IN_SECONDS));
+
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+            $deleted = $wpdb->query($wpdb->prepare(
+                'DELETE FROM %i WHERE created_at < %s',
+                $log_table,
+                $cutoff
+            ));
+
+            if ($deleted === false) {
+                $purge_message = __('The old statistics could not be deleted.', 'simplekitdownloads');
+                $purge_type    = 'error';
+            } else {
+                $purge_message = sprintf(
+                    /* translators: %d: number of deleted rows. */
+                    _n('%d statistics record deleted.', '%d statistics records deleted.', (int) $deleted, 'simplekitdownloads'),
+                    (int) $deleted
+                );
+            }
+        }
+    }
+
     $downloads = simplekitdownloads_get_downloads();
     $groups    = simplekitdownloads_get_statistics_groups();
 
@@ -113,6 +149,12 @@ function simplekitdownloads_render_statistics_overview() {
     <div class="wrap">
         <h1 class="wp-heading-inline"><?php esc_html_e('Statistics', 'simplekitdownloads'); ?></h1>
         <hr class="wp-header-end" />
+
+        <?php if ($purge_message !== '') : ?>
+            <div class="notice <?php echo $purge_type === 'error' ? 'notice-error' : 'notice-success'; ?> is-dismissible">
+                <p><?php echo esc_html($purge_message); ?></p>
+            </div>
+        <?php endif; ?>
 
         <div class="skd-cards">
             <div class="skd-card-stat">
@@ -216,6 +258,22 @@ function simplekitdownloads_render_statistics_overview() {
                 </tbody>
             </table>
         <?php endif; ?>
+
+        <div class="skd-card">
+            <h2><?php esc_html_e('Maintenance', 'simplekitdownloads'); ?></h2>
+            <p class="description">
+                <?php esc_html_e('Statistics records are never deleted automatically. Use this form to remove old records and reduce the size of the log table.', 'simplekitdownloads'); ?>
+            </p>
+            <form method="post"
+                  onsubmit="return confirm('<?php echo esc_js(__('Delete the statistics older than the selected period?', 'simplekitdownloads')); ?>');">
+                <?php wp_nonce_field('simplekitdownloads_purge_stats'); ?>
+                <input type="hidden" name="skd_purge_action" value="purge" />
+                <label for="skd-purge-days"><?php esc_html_e('Keep only the last', 'simplekitdownloads'); ?></label>
+                <input type="number" id="skd-purge-days" name="skd_purge_days" min="1" step="1" value="365" class="small-text" />
+                <label for="skd-purge-days"><?php esc_html_e('days', 'simplekitdownloads'); ?></label>
+                <?php submit_button(__('Delete old statistics', 'simplekitdownloads'), 'secondary', 'submit', false); ?>
+            </form>
+        </div>
     </div>
     <?php
 }

@@ -13,6 +13,7 @@
     flex-direction: column;
     width: 100%;
     max-width: 100%;
+    height: var(--simplekitpdf-height, 600px);
     box-sizing: border-box;
     overflow: hidden;
     background: transparent;
@@ -211,6 +212,19 @@
     background: #fcf9e8;
     color: #1d2327;
     font-size: 13px;
+}
+
+.simplekitpdf-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    padding: 20px;
+    text-align: center;
+    color: #2c3338;
+    background: rgba(255, 255, 255, 0.94);
+    font-size: 14px;
+    box-sizing: border-box;
 }
 
 @media (max-width: 600px) {

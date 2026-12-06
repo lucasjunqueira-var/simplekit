@@ -1,499 +1,1685 @@
-# Simple Kit Mailing Plugin - Translation Template
-# Copyright (C) 2025 Simple Kit Mailing
-# This file is distributed under the same license as the Simple Kit Mailing plugin.
+# Copyright (C) 2026 Lucas Junqueira
+# This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Simple Kit Mailing 1.0.0\n"
-"Report-Msgid-Bugs-To: \n"
-"Last-Translator: \n"
-"Language-Team: \n"
+"Project-Id-Version: Simple Kit Mailing 1.4.2\n"
+"Report-Msgid-Bugs-To: https://github.com/lucasjunqueira-var/simplekit\n"
+"POT-Creation-Date: 2026-11-02T00:00:00+00:00\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2025-01-01 00:00+0000\n"
-"PO-Revision-Date: \n"
+"PO-Revision-Date: 2026-11-02T00:00:00+00:00\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"X-Generator: Simple Kit POT generator\n"
+"X-Domain: simplekitmailing\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: simplekitmailing.php:49
-msgid "A cada 2 minutos"
+#: simplekitmailing/assets/block.js:36
+msgid "-- Select list --"
 msgstr ""
 
-#: includes/admin-menu.php:16
-msgid "Simple Kit Mailing"
+#: simplekitmailing/includes/settings.php:589
+#: simplekitmailing/includes/settings.php:608
+#: simplekitmailing/includes/settings.php:886
+msgid "— Select —"
 msgstr ""
 
-#: includes/admin-menu.php:24
-msgid "Cadastros"
+#: simplekitmailing/includes/messages.php:100
+msgid "— Select a list —"
 msgstr ""
 
-#: includes/admin-menu.php:31
-msgid "Criar mensagem"
+#: simplekitmailing/includes/settings.php:796
+msgid "\"No email\" message"
 msgstr ""
 
-#: includes/admin-menu.php:38
-msgid "Envios"
+#: simplekitmailing/includes/settings.php:764
+msgid "\"Sending\" text"
 msgstr ""
 
-#: includes/admin-menu.php:45
-msgid "Configurações"
+#: simplekitmailing/assets/block.js:204
+msgid "[Confirmation block - shows a confirmation button for the signed link from the email]"
 msgstr ""
 
-#: includes/settings.php:86
-msgid "Acesso negado."
+#: simplekitmailing/assets/block.js:94
+msgid "[Email signup form]"
 msgstr ""
 
-#: includes/settings.php:91
-msgid "Configurações do Simple Kit Mailing"
+#: simplekitmailing/assets/block.js:148
+msgid "[Unsubscribe block - processes the signed link from the email]"
 msgstr ""
 
-#: includes/settings.php:97
-msgid "Remetente"
+#: simplekitmailing/includes/subscribers.php:517
+#: simplekitmailing/includes/subscribers.php:630
+msgid "%d items"
 msgstr ""
 
-#: includes/settings.php:100
-msgid "Nome do remetente"
+#: simplekitmailing/includes/ajax-handlers.php:138
+msgid "A confirmation email has been sent to your email address. Please click the link in the email to confirm your subscription."
 msgstr ""
 
-#: includes/settings.php:103
-msgid "E-mail do remetente"
+#: simplekitmailing/includes/backup.php:526
+#: simplekitmailing/includes/backup.php:638
+#: simplekitmailing/includes/backup.php:677
+#: simplekitmailing/includes/help.php:9
+#: simplekitmailing/includes/messages.php:9
+#: simplekitmailing/includes/send-handler.php:9
+#: simplekitmailing/includes/settings.php:389
+#: simplekitmailing/includes/subscribers.php:22
+#: simplekitmailing/includes/subscribers.php:274
+#: simplekitmailing/includes/subscribers.php:916
+#: simplekitmailing/includes/subscribers.php:920
+msgid "Access denied."
 msgstr ""
 
-#: includes/settings.php:106
-msgid "Responder para - Nome"
+#: simplekitmailing/includes/send-handler.php:64
+#: simplekitmailing/includes/subscribers.php:471
+#: simplekitmailing/includes/subscribers.php:599
+#: simplekitmailing/includes/subscribers.php:93
+msgid "Actions"
 msgstr ""
 
-#: includes/settings.php:109
-msgid "Responder para - E-mail"
+#: simplekitmailing/includes/send-handler.php:183
+msgid "Active"
 msgstr ""
 
-#: includes/settings.php:114
-msgid "Configurações SMTP"
+#: simplekitmailing/includes/subscribers.php:657
+msgid "Add"
 msgstr ""
 
-#: includes/settings.php:117
-msgid "Servidor SMTP"
+#: simplekitmailing/includes/subscribers.php:586
+msgid "Add email"
 msgstr ""
 
-#: includes/settings.php:120
-msgid "Porta SMTP"
+#: simplekitmailing/includes/subscribers.php:649
+msgid "Add email to removed"
 msgstr ""
 
-#: includes/settings.php:123
-msgid "Usuário SMTP"
+#: simplekitmailing/includes/subscribers.php:571
+msgid "Add individual email"
 msgstr ""
 
-#: includes/settings.php:126
-msgid "Senha SMTP"
+#: simplekitmailing/includes/settings.php:620
+msgid "Additional fields"
 msgstr ""
 
-#: includes/settings.php:129
-msgid "Criptografia"
+#: simplekitmailing/includes/settings.php:756
+msgid "Agreement text"
 msgstr ""
 
-#: includes/settings.php:137
-msgid "Nenhuma"
+#: simplekitmailing/includes/send-handler.php:74
+msgid "All"
 msgstr ""
 
-#: includes/settings.php:143
-msgid "Idioma do plugin"
+#: simplekitmailing/includes/backup.php:613
+msgid "All current data will be replaced by the data from the backup file. This action cannot be undone."
 msgstr ""
 
-#: includes/settings.php:160
-msgid "Página após cadastro"
+#: simplekitmailing/includes/subscribers.php:419
+msgid "All lists"
 msgstr ""
 
-#: includes/settings.php:170
-msgid "— Selecionar —"
+#: simplekitmailing/includes/send-handler.php:158
+msgid "All sends completed!"
 msgstr ""
 
-#: includes/settings.php:173
-msgid "Página para onde o visitante será redirecionado após se cadastrar."
+#: simplekitmailing/includes/settings.php:310
+msgid "Amber"
 msgstr ""
 
-#: includes/subscribers.php:96
-msgid "Buscar cadastros:"
+#: simplekitmailing/includes/subscribers.php:506
+msgid "Apply"
 msgstr ""
 
-#: includes/subscribers.php:100
-msgid "Buscar"
+#: simplekitmailing/includes/settings.php:321
+msgid "Aqua"
 msgstr ""
 
-#: includes/subscribers.php:104
-msgid "E-mails cadastrados"
+#: simplekitmailing/includes/help.php:47
+msgid "Are there limits per send?"
 msgstr ""
 
-#: includes/subscribers.php:112
-msgid "E-mail"
+#: simplekitmailing/includes/messages.php:108
+msgid "Are you sure you want to send this message to all subscribers of the selected list?"
 msgstr ""
 
-#: includes/subscribers.php:113
-msgid "IP"
+#: simplekitmailing/includes/backup.php:615
+msgid "Are you sure? All current data will be replaced by the backup data."
 msgstr ""
 
-#: includes/subscribers.php:114
-msgid "Data/Hora"
+#: simplekitmailing/includes/block.php:756
+#: simplekitmailing/includes/unsubscribe.php:88
+msgid "Back to home"
 msgstr ""
 
-#: includes/subscribers.php:115
-msgid "Ações"
+#: simplekitmailing/includes/settings.php:650
+msgid "Background:"
 msgstr ""
 
-#: includes/subscribers.php:119
-msgid "Nenhum cadastro encontrado."
+#: simplekitmailing/includes/admin-menu.php:74
+#: simplekitmailing/includes/admin-menu.php:75
+#: simplekitmailing/includes/backup.php:593
+msgid "Backup"
 msgstr ""
 
-#: includes/subscribers.php:130
-msgid "Remover"
+#: simplekitmailing/includes/backup.php:646
+#: simplekitmailing/includes/backup.php:651
+msgid "Backup file not found. Please generate a new backup."
 msgstr ""
 
-#: includes/subscribers.php:131
-msgid "Remover este e-mail?"
+#: simplekitmailing/includes/backup.php:584
+msgid "Backup imported successfully. All previous data has been replaced."
 msgstr ""
 
-#: includes/subscribers.php:140
-msgid "Ações em massa"
+#: simplekitmailing/includes/settings.php:293
+msgid "Black"
 msgstr ""
 
-#: includes/subscribers.php:143
-msgid "Remover selecionados"
+#: simplekitmailing/assets/block.js:104
+#: simplekitmailing/assets/block.js:154
+#: simplekitmailing/assets/block.js:210
+#: simplekitmailing/includes/settings.php:740
+#: simplekitmailing/includes/settings.php:777
+msgid "Block title"
 msgstr ""
 
-#: includes/subscribers.php:144
-msgid "Aplicar"
+#: simplekitmailing/includes/settings.php:306
+msgid "Blue"
 msgstr ""
 
-#: includes/subscribers.php:167
-msgid "Exportar CSV"
+#: simplekitmailing/includes/subscribers.php:503
+msgid "Bulk actions"
 msgstr ""
 
-#: includes/subscribers.php:177
-msgid "Importar CSV"
+#: simplekitmailing/includes/settings.php:294
+msgid "Burnt orange"
 msgstr ""
 
-#: includes/subscribers.php:183
-msgid "E-mails removidos"
+#: simplekitmailing/includes/settings.php:760
+msgid "Button text"
 msgstr ""
 
-#: includes/subscribers.php:191
-msgid "Nenhum e-mail removido."
+#: simplekitmailing/assets/block.js:96
+msgid "Button: Subscribe"
 msgstr ""
 
-#: includes/subscribers.php:201
-msgid "Adicionar e-mail aos removidos"
+#: simplekitmailing/includes/help.php:51
+msgid "Can I include images in the messages?"
 msgstr ""
 
-#: includes/subscribers.php:206
-msgid "Digite o e-mail"
+#: simplekitmailing/includes/send-handler.php:90
+#: simplekitmailing/includes/send-handler.php:97
+#: simplekitmailing/includes/subscribers.php:166
+msgid "Cancel"
 msgstr ""
 
-#: includes/subscribers.php:207
-msgid "Adicionar"
+#: simplekitmailing/includes/send-handler.php:89
+#: simplekitmailing/includes/send-handler.php:96
+msgid "Cancel this send? It cannot be resumed."
 msgstr ""
 
-#: includes/subscribers.php:230
-msgid "E-mail removido com sucesso."
+#: simplekitmailing/includes/send-handler.php:185
+msgid "Cancelled"
 msgstr ""
 
-#: includes/subscribers.php:242
-msgid "E-mails removidos com sucesso."
+#: simplekitmailing/includes/subscribers.php:69
+msgid "Cannot remove the only remaining list."
 msgstr ""
 
-#: includes/subscribers.php:277
-msgid "Importação concluída: %d cadastrados, %d ignorados (estavam na lista de removidos)."
+#: simplekitmailing/includes/help.php:22
+msgid "Capture contacts from multiple lists."
 msgstr ""
 
-#: includes/subscribers.php:289
-msgid "E-mail adicionado aos removidos."
+#: simplekitmailing/assets/block.js:95
+msgid "Checkbox: I agree with the terms"
 msgstr ""
 
-#: includes/messages.php:30
-msgid "Assunto"
+#: simplekitmailing/includes/subscribers.php:556
+#: simplekitmailing/includes/subscribers.php:564
+msgid "Choose CSV file"
 msgstr ""
 
-#: includes/messages.php:33
-msgid "Conteúdo do e-mail"
+#: simplekitmailing/includes/settings.php:826
+msgid "Choose how to protect the signup form against spam and automated submissions."
 msgstr ""
 
-#: includes/messages.php:46
-msgid "Salvar mensagem"
+#: simplekitmailing/includes/block.php:746
+msgid "Click the button below to confirm your subscription."
 msgstr ""
 
-#: includes/messages.php:53
-msgid "Enviar teste"
+#: simplekitmailing/includes/settings.php:635
+msgid "Collect IP address"
 msgstr ""
 
-#: includes/messages.php:59
-msgid "E-mail de teste"
+#: simplekitmailing/includes/send-handler.php:186
+msgid "Completed"
 msgstr ""
 
-#: includes/messages.php:66
-msgid "Enviar teste"
-msgstr ""
-
-#: includes/messages.php:73
-msgid "Enviar para cadastrados"
-msgstr ""
-
-#: includes/messages.php:79
-msgid "Tem certeza que deseja enviar esta mensagem para todos os cadastrados?"
-msgstr ""
-
-#: includes/messages.php:80
-msgid "Enviar para os cadastrados"
-msgstr ""
-
-#: includes/messages.php:103
-msgid "Mensagem salva com sucesso."
-msgstr ""
-
-#: includes/messages.php:117
-msgid "E-mail de teste inválido."
-msgstr ""
-
-#: includes/messages.php:128
-msgid "Teste enviado com sucesso!"
-msgstr ""
-
-#: includes/messages.php:134
-msgid "Falha ao enviar o teste. Verifique as configurações de SMTP."
-msgstr ""
-
-#: includes/messages.php:146
-msgid "Salve a mensagem antes de enviar."
-msgstr ""
-
-#: includes/messages.php:160
-msgid "Envio registrado. Os disparos começarão em breve."
-msgstr ""
-
-#: includes/send-handler.php:38
-msgid "ID"
-msgstr ""
-
-#: includes/send-handler.php:39
-msgid "Assunto"
-msgstr ""
-
-#: includes/send-handler.php:40
-msgid "Criado em"
-msgstr ""
-
-#: includes/send-handler.php:41
-msgid "Pendentes"
-msgstr ""
-
-#: includes/send-handler.php:42
-msgid "Último envio"
-msgstr ""
-
-#: includes/send-handler.php:43
-msgid "Status"
-msgstr ""
-
-#: includes/send-handler.php:44
-msgid "Ações"
-msgstr ""
-
-#: includes/send-handler.php:47
-msgid "Nenhum envio registrado."
-msgstr ""
-
-#: includes/send-handler.php:63
-msgid "Pausar"
-msgstr ""
-
-#: includes/send-handler.php:68
-msgid "Cancelar este envio? Não será possível retomá-lo."
-msgstr ""
-
-#: includes/send-handler.php:69
-msgid "Cancelar"
-msgstr ""
-
-#: includes/send-handler.php:73
-msgid "Retomar"
-msgstr ""
-
-#: includes/send-handler.php:77
-msgid "Cancelar"
-msgstr ""
-
-#: includes/send-handler.php:97
-msgid "Rascunho"
-msgstr ""
-
-#: includes/send-handler.php:98
-msgid "Ativo"
-msgstr ""
-
-#: includes/send-handler.php:99
-msgid "Pausado"
-msgstr ""
-
-#: includes/send-handler.php:100
-msgid "Cancelado"
-msgstr ""
-
-#: includes/send-handler.php:101
-msgid "Concluído"
-msgstr ""
-
-#: includes/send-handler.php:122
-msgid "Envio pausado."
-msgstr ""
-
-#: includes/send-handler.php:125
-msgid "Envio cancelado."
-msgstr ""
-
-#: includes/send-handler.php:128
-msgid "Envio retomado."
-msgstr ""
-
-#: includes/send-handler.php:168
-msgid "Se não deseja mais receber nossos e-mails, <a href=\"%s\">clique aqui para descadastrar</a>."
-msgstr ""
-
-#: includes/ajax-handlers.php:18
-msgid "Verifique o endereço de e-mail informado."
-msgstr ""
-
-#: includes/ajax-handlers.php:22
-msgid "Você precisa concordar com nossos termos para cadastrar o seu e-mail."
-msgstr ""
-
-#: includes/ajax-handlers.php:31
-msgid "Este e-mail está na lista de removidos e não pode ser cadastrado novamente."
-msgstr ""
-
-#: includes/ajax-handlers.php:36
-msgid "Este e-mail já está cadastrado."
-msgstr ""
-
-#: includes/ajax-handlers.php:52
-msgid "Erro ao cadastrar. Tente novamente."
-msgstr ""
-
-#: includes/block.php:18
-msgid "Receba nossas novidades"
-msgstr ""
-
-#: includes/block.php:35
-msgid "Digite seu e-mail"
-msgstr ""
-
-#: includes/block.php:36
-msgid "Eu concordo com os termos de cadastro"
-msgstr ""
-
-#: includes/block.php:37
-msgid "Cadastrar"
-msgstr ""
-
-#: includes/block.php:38
-msgid "Enviando..."
-msgstr ""
-
-#: includes/block.php:117
-msgid "Você precisa concordar com nossos termos para cadastrar o seu e-mail."
-msgstr ""
-
-#: includes/block.php:122
-msgid "Verifique o endereço de e-mail informado."
-msgstr ""
-
-#: includes/block.php:152
-msgid "Cadastro realizado com sucesso!"
-msgstr ""
-
-#: includes/block.php:156
-msgid "Erro ao cadastrar. Tente novamente."
-msgstr ""
-
-#: includes/block.php:161
-msgid "Erro de conexão. Tente novamente."
-msgstr ""
-
-#: includes/unsubscribe.php:16
-msgid "Link de descadastro inválido ou expirado."
-msgstr ""
-
-#: includes/unsubscribe.php:17
-msgid "Erro"
-msgstr ""
-
-#: includes/unsubscribe.php:29
-msgid "Seu e-mail foi removido da nossa lista de envio. Você não receberá mais nossas mensagens."
-msgstr ""
-
-#: includes/unsubscribe.php:38
-msgid "Descadastro realizado"
-msgstr ""
-
-#: includes/unsubscribe.php:40
-msgid "Voltar ao início"
-msgstr ""
-
-#: includes/unsubscribe.php:41
-msgid "Descadastro"
-msgstr ""
-
-#: assets/block.js:14
-msgid "Simple Kit Mailing Collect"
-msgstr ""
-
-#: assets/block.js:15
-msgid "Formulário de coleta de e-mails para newsletter."
-msgstr ""
-
-#: assets/block.js:23
-msgid "Receba nossas novidades"
-msgstr ""
-
-#: assets/block.js:38
-msgid "[Formulário de cadastro de e-mail]"
-msgstr ""
-
-#: assets/block.js:40
-msgid "Checkbox: Eu concordo com os termos"
-msgstr ""
-
-#: assets/block.js:42
-msgid "Botão: Cadastrar"
-msgstr ""
-
-#: assets/block.js:47
-msgid "Configurações"
-msgstr ""
-
-#: assets/block.js:48
-msgid "Título do bloco"
-msgstr ""
-
-#: includes/settings.php:55
-msgid "If you no longer wish to receive our emails, visit: [LINK]"
-msgstr ""
-
-#: includes/settings.php:522
-msgid "Unsubscribe text in emails"
-msgstr ""
-
-#: includes/settings.php:528
-msgid "Text added at the end of each sent message. Use [LINK] as a placeholder for the unsubscribe URL. If [LINK] is not included, the URL will be appended at the end."
-msgstr ""
-
-#: includes/settings.php:531
-msgid "Sending settings"
-msgstr ""
-
-#: includes/settings.php:532
+#: simplekitmailing/includes/settings.php:806
 msgid "Configure how many messages are sent every 10 seconds for this list."
 msgstr ""
 
-#: includes/settings.php:535
+#: simplekitmailing/includes/settings.php:509
+msgid "Configure list:"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:747
+msgid "Confirm subscription"
+msgstr ""
+
+#: simplekitmailing/assets/block.js:192
+#: simplekitmailing/includes/block.php:689
+msgid "Confirm your subscription"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:898
+msgid "Confirmation email content"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:894
+msgid "Confirmation email subject"
+msgstr ""
+
+#: simplekitmailing/assets/block.js:161
+#: simplekitmailing/includes/settings.php:781
+msgid "Confirmation message"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:879
+msgid "Confirmation page"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:227
+msgid "Connection error. Please try again."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:879
+msgid "Could not add the email. Please try again."
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:214
+msgid "Could not create the backup file in the uploads folder."
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:470
+msgid "Could not create the backup folder."
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:203
+#: simplekitmailing/includes/backup.php:210
+msgid "Could not initialize the WordPress filesystem."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:141
+msgid "Create list"
+msgstr ""
+
+#: simplekitmailing/includes/admin-menu.php:37
+#: simplekitmailing/includes/admin-menu.php:38
+#: simplekitmailing/includes/messages.php:53
+msgid "Create Message"
+msgstr ""
+
+#: simplekitmailing/includes/send-handler.php:60
+#: simplekitmailing/includes/subscribers.php:92
+msgid "Created at"
+msgstr ""
+
+#: simplekitmailing/assets/block.js:53
+msgid "CSS code"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:249
+msgid "Custom %s"
+msgstr ""
+
+#: simplekitmailing/assets/block.js:48
+msgid "Custom CSS"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:737
+msgid "Customize all texts displayed in the email collection form for this list."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:774
+msgid "Customize all texts displayed in the unsubscribe block for this list."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:643
+msgid "Customize the colors used in email messages and confirmation emails for this list."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:297
+msgid "Dark azure"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:296
+msgid "Dark green"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:295
+msgid "Dark olive"
+msgstr ""
+
+#: simplekitmailing/includes/privacy.php:23
+msgid "Data is kept until an administrator deletes the subscriber, imports a backup that replaces the tables, or removes the plugin."
+msgstr ""
+
+#: simplekitmailing/includes/privacy.php:114
+#: simplekitmailing/includes/privacy.php:127
+#: simplekitmailing/includes/privacy.php:98
+msgid "Date"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:470
+#: simplekitmailing/includes/subscribers.php:598
+msgid "Date/Time"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:654
+msgid "Default text:"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:136
+#: simplekitmailing/includes/subscribers.php:160
+#: simplekitmailing/includes/subscribers.php:90
+msgid "Description"
+msgstr ""
+
+#: simplekitmailing/includes/admin-menu.php:84
+#: simplekitmailing/includes/admin-menu.php:85
+#: simplekitmailing/includes/backup.php:681
+#: simplekitmailing/includes/backup.php:737
+msgid "Donate"
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:693
+msgid "Donate with PayPal button"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:866
+msgid "Double opt-in"
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:602
+msgid "Download a JSON backup containing all mailing lists, subscribers, removed e-mails, pending confirmations and messages. The download starts automatically and the file is removed from the server afterwards."
+msgstr ""
+
+#: simplekitmailing/includes/send-handler.php:182
+msgid "Draft"
+msgstr ""
+
+#: simplekitmailing/includes/privacy.php:109
+#: simplekitmailing/includes/privacy.php:125
+#: simplekitmailing/includes/privacy.php:93
+msgid "E-mail"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:109
+msgid "Edit"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:149
+msgid "Edit list"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:678
+msgid "Editor palette:"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:465
+#: simplekitmailing/includes/subscribers.php:596
+msgid "Email"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:881
+msgid "Email added successfully."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:904
+msgid "Email added to removed list."
+msgstr ""
+
+#: simplekitmailing/includes/block.php:495
+msgid "Email address"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:256
+msgid "Email background"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:292
+msgid "Email collection form for newsletter signup."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:646
+msgid "Email colors"
+msgstr ""
+
+#: simplekitmailing/includes/messages.php:76
+msgid "Email content"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:259
+msgid "Email heading H1"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:260
+msgid "Email heading H2"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:261
+msgid "Email heading H3"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:262
+msgid "Email heading H4"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:258
+msgid "Email link"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:744
+msgid "Email placeholder"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:255
+msgid "Email reactivated successfully."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:236
+msgid "Email removed successfully."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:642
+msgid "Email template"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:257
+msgid "Email text"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:293
+msgid "Email unsubscribe block. Should be placed on the page configured in Simple Kit Mailing > Settings."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:714
+msgid "Emails removed successfully."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:870
+msgid "Enable double opt-in"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:568
+msgid "Encryption"
+msgstr ""
+
+#: simplekitmailing/assets/block.js:54
+msgid "Enter CSS rules without <style> tags. @import and remote url() rules are removed."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:585
+#: simplekitmailing/includes/subscribers.php:656
+msgid "Enter email"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:434
+#: simplekitmailing/includes/settings.php:745
+msgid "Enter your email"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:435
+#: simplekitmailing/includes/settings.php:749
+msgid "Enter your name"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:436
+#: simplekitmailing/includes/settings.php:753
+msgid "Enter your phone / WhatsApp"
+msgstr ""
+
+#: simplekitmailing/includes/unsubscribe.php:43
+msgid "Error"
+msgstr ""
+
+#: simplekitmailing/assets/block.js:168
+#: simplekitmailing/assets/block.js:224
+#: simplekitmailing/includes/settings.php:792
+msgid "Error message"
+msgstr ""
+
+#: simplekitmailing/includes/ajax-handlers.php:141
+#: simplekitmailing/includes/ajax-handlers.php:162
+#: simplekitmailing/includes/block.php:226
+msgid "Error registering. Please try again."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:729
+#: simplekitmailing/includes/subscribers.php:750
+msgid "Error uploading CSV file."
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:558
+#: simplekitmailing/includes/backup.php:566
+msgid "Error uploading the backup file."
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:601
+#: simplekitmailing/includes/backup.php:606
+msgid "Export Backup"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:544
+msgid "Export CSV"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:955
+msgid "Failed to create the CSV export."
+msgstr ""
+
+#: simplekitmailing/includes/messages.php:249
+msgid "Failed to send test. Check your SMTP settings."
+msgstr ""
+
+#: simplekitmailing/includes/messages.php:268
+msgid "Fill in the subject and content before sending."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:426
+msgid "Filter"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:417
+msgid "Filter by list:"
+msgstr ""
+
+#: simplekitmailing/simplekitmailing.php:245
+msgid "First mailing list"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:720
+msgid "Footer (HTML)"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:731
+msgid "Footer HTML displayed at the end of each email."
+msgstr ""
+
+#: simplekitmailing/includes/help.php:41
+msgid "Frequently asked questions"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:716
+msgid "Full HTML for the email header row. Use table-based markup for best email client compatibility."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:318
+msgid "Gold"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:308
+msgid "Gray"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:307
+msgid "Grayish blue"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:304
+msgid "Green"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:705
+msgid "Header (HTML)"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:662
+msgid "Heading H1:"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:666
+msgid "Heading H2:"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:670
+msgid "Heading H3:"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:674
+msgid "Heading H4:"
+msgstr ""
+
+#: simplekitmailing/includes/double-optin.php:20
+#: simplekitmailing/includes/settings.php:901
+msgid "Hello, this email address has just been added to our mailing list. To complete the registration process, please access the link below.<br><br>{confirm_link}<br><br><em>If you did not request to be added to our list, you can ignore this message or, if you prefer, indicate that you do not want your email to be used in future subscription attempts by accessing the link {unsubscribe_link}</em>"
+msgstr ""
+
+#: simplekitmailing/includes/admin-menu.php:64
+#: simplekitmailing/includes/admin-menu.php:65
+msgid "Help"
+msgstr ""
+
+#: simplekitmailing/includes/help.php:13
+msgid "Help & Documentation"
+msgstr ""
+
+#: simplekitmailing/includes/help.php:19
+msgid "Highlights"
+msgstr ""
+
+#: simplekitmailing/includes/help.php:43
+msgid "How is the sending done?"
+msgstr ""
+
+#: simplekitmailing/includes/help.php:26
+msgid "How the plugin works"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:437
+#: simplekitmailing/includes/settings.php:757
+msgid "I agree with the terms of registration"
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:622
+msgid "I understand that the current lists, subscribers and messages will be replaced."
+msgstr ""
+
+#: simplekitmailing/includes/send-handler.php:57
+#: simplekitmailing/includes/subscribers.php:88
+msgid "ID"
+msgstr ""
+
+#: simplekitmailing/includes/help.php:39
+msgid "If you need to back up your list settings and registered emails, access the \"backup\" menu. Here, in addition to exporting the settings as a JSON file, you can re-import it, which is useful for transferring your mailings from one server to another, for example."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:56
+#: simplekitmailing/includes/settings.php:787
+msgid "If you no longer wish to receive our emails, visit: [LINK]"
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:611
+#: simplekitmailing/includes/backup.php:625
+msgid "Import Backup"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:819
+msgid "Import completed: %1$d registered, %2$d skipped (were in the removed list)."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:554
+msgid "Import CSV"
+msgstr ""
+
+#: simplekitmailing/includes/help.php:37
+msgid "In the \"create message\" menu, you can write your messages. Here, define the list to which the message will be sent and create your message. It is recommended that you always send test messages to confirm that everything is correct. Once the process is finished, click on \"send to all list subscribers\"."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:688
+msgid "Include in messages"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:698
+msgid "Include the footer in sent messages"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:693
+msgid "Include the header in sent messages"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:299
+msgid "Indigo"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:800
+msgid "Instructions"
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:413
+msgid "Invalid backup file. The file structure does not match the expected format."
+msgstr ""
+
+#: simplekitmailing/includes/block.php:691
+msgid "Invalid or expired confirmation link. Please try registering again."
+msgstr ""
+
+#: simplekitmailing/includes/unsubscribe.php:43
+msgid "Invalid or expired unsubscribe link."
+msgstr ""
+
+#: simplekitmailing/includes/messages.php:203
+msgid "Invalid test email."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:469
+msgid "IP"
+msgstr ""
+
+#: simplekitmailing/includes/privacy.php:112
+#: simplekitmailing/includes/privacy.php:96
+msgid "IP address"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:542
+msgid "JavaScript is required to subscribe. Please enable it and try again."
+msgstr ""
+
+#: simplekitmailing/includes/send-handler.php:62
+msgid "Last sent"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:564
+msgid "Leave blank to keep the current password. Stored values are encrypted."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:851
+msgid "Leave blank to keep the current secret. Stored values are encrypted."
+msgstr ""
+
+#: simplekitmailing/assets/block.js:105
+msgid "Leave empty to use the text configured for the list."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:320
+msgid "Lime"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:658
+msgid "Links:"
+msgstr ""
+
+#: simplekitmailing/includes/send-handler.php:59
+#: simplekitmailing/includes/subscribers.php:467
+#: simplekitmailing/includes/subscribers.php:597
+msgid "List"
+msgstr ""
+
+#: simplekitmailing/simplekitmailing.php:245
+msgid "List 1"
+msgstr ""
+
+#: simplekitmailing/simplekitmailing.php:246
+msgid "List 2"
+msgstr ""
+
+#: simplekitmailing/simplekitmailing.php:247
+msgid "List 3"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:39
+msgid "List created successfully."
+msgstr ""
+
+#: simplekitmailing/includes/privacy.php:113
+#: simplekitmailing/includes/privacy.php:126
+#: simplekitmailing/includes/privacy.php:97
+msgid "List ID"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:132
+#: simplekitmailing/includes/subscribers.php:156
+msgid "List name"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:67
+msgid "List removed."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:51
+msgid "List updated successfully."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:578
+msgid "List:"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:317
+msgid "Magenta"
+msgstr ""
+
+#: simplekitmailing/includes/privacy.php:90
+msgid "Mailing list subscriptions"
+msgstr ""
+
+#: simplekitmailing/includes/admin-menu.php:28
+#: simplekitmailing/includes/admin-menu.php:29
+#: simplekitmailing/includes/subscribers.php:77
+msgid "Mailing Lists"
+msgstr ""
+
+#: simplekitmailing/includes/help.php:21
+msgid "Manage mailing lists directly from your dashboard without using external services."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:301
+msgid "Maroon"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:316
+msgid "Medium gray"
+msgstr ""
+
+#: simplekitmailing/includes/admin-menu.php:46
+#: simplekitmailing/includes/admin-menu.php:47
+#: simplekitmailing/includes/send-handler.php:30
+msgid "Messages"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:809
 msgid "Messages per cycle"
 msgstr ""
 
-#: includes/settings.php:547
+#: simplekitmailing/includes/help.php:55
+msgid "My messages are going to recipients' spam folders. What's happening?"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:505
+#: simplekitmailing/includes/privacy.php:110
+#: simplekitmailing/includes/privacy.php:94
+#: simplekitmailing/includes/subscribers.php:466
+#: simplekitmailing/includes/subscribers.php:89
+msgid "Name"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:748
+msgid "Name placeholder"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:298
+msgid "Navy blue"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:126
+msgid "New List"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:529
+#: simplekitmailing/includes/subscribers.php:642
+msgid "Next"
+msgstr ""
+
+#: simplekitmailing/includes/help.php:28
+msgid "Next, go to \"settings\" to adjust the configuration for each list individually. The first adjustment to be made is to specify the sending method. The plugin depends on your SMTP server to send messages, so you will need to specify its name, password, SMTP server/port, and encryption method. Each list can have a different sending configuration."
+msgstr ""
+
+#: simplekitmailing/includes/block.php:564
+#: simplekitmailing/includes/settings.php:797
+msgid "No email provided for unsubscription."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:735
+msgid "No file was uploaded."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:98
+msgid "No lists registered."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:918
+msgid "No mailing lists found. Create a list first."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:832
+msgid "No protection"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:604
+msgid "No removed emails."
+msgstr ""
+
+#: simplekitmailing/includes/send-handler.php:69
+msgid "No sends registered."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:476
+msgid "No subscribers found."
+msgstr ""
+
+#: simplekitmailing/assets/block.js:77
+#: simplekitmailing/includes/settings.php:573
+msgid "None"
+msgstr ""
+
+#: simplekitmailing/includes/help.php:30
+msgid "Now, adjust the appearance and common information of the messages sent to the list, such as colors, header, and footer."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:820
 msgid "Number of messages sent every 10 seconds when sending to this list."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:303
+msgid "Olive"
+msgstr ""
+
+#: simplekitmailing/includes/help.php:27
+msgid "Once the plugin is activated, go to the \"mailing lists\" page in the SK Mailing menu. Here you will see some pre-created lists that you can delete or edit. Adjust the lists to your liking, setting their names and descriptions."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:681
+msgid "Optional. Comma-separated hex colors (e.g. #e14d43, #1e73be) that will be pre-defined in the text color palette of the message editor."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:302
+msgid "Orange"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:525
+#: simplekitmailing/includes/subscribers.php:638
+msgid "Page %1$d of %2$d"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:582
+msgid "Page after signup"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:890
+msgid "Page containing the \"Simple Kit Mailing Confirm\" block."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:612
+msgid "Page containing the \"Simple Kit Mailing Unsubscribe\" block."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:593
+msgid "Page to redirect visitors to after signing up for this list."
+msgstr ""
+
+#: simplekitmailing/includes/send-handler.php:87
+msgid "Pause"
+msgstr ""
+
+#: simplekitmailing/includes/send-handler.php:184
+msgid "Paused"
+msgstr ""
+
+#: simplekitmailing/includes/send-handler.php:61
+msgid "Pending"
+msgstr ""
+
+#: simplekitmailing/includes/privacy.php:106
+msgid "Pending confirmations"
+msgstr ""
+
+#: simplekitmailing/includes/privacy.php:21
+msgid "Pending double opt-in confirmations and addresses added to the removed list are stored in the same way."
+msgstr ""
+
+#: simplekitmailing/includes/privacy.php:111
+#: simplekitmailing/includes/privacy.php:95
+#: simplekitmailing/includes/subscribers.php:468
+msgid "Phone"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:516
+msgid "Phone / WhatsApp"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:752
+msgid "Phone placeholder"
+msgstr ""
+
+#: simplekitmailing/includes/ajax-handlers.php:23
+#: simplekitmailing/includes/block.php:223
+msgid "Please check the email address provided."
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:553
+msgid "Please confirm that the current data will be replaced."
+msgstr ""
+
+#: simplekitmailing/includes/double-optin.php:16
+#: simplekitmailing/includes/settings.php:895
+msgid "Please confirm your subscription"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:837
+msgid "Please enter a valid email address."
+msgstr ""
+
+#: simplekitmailing/includes/ajax-handlers.php:70
+#: simplekitmailing/includes/block.php:224
+msgid "Please fill in your name."
+msgstr ""
+
+#: simplekitmailing/includes/ajax-handlers.php:77
+#: simplekitmailing/includes/block.php:225
+msgid "Please fill in your phone / WhatsApp."
+msgstr ""
+
+#: simplekitmailing/includes/ajax-handlers.php:42
+msgid "Please wait a moment before trying again."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:521
+#: simplekitmailing/includes/subscribers.php:634
+msgid "Previous"
+msgstr ""
+
+#: simplekitmailing/includes/send-handler.php:46
+msgid "Processing message sending..."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:829
+msgid "Protection type"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:315
+msgid "Purple"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:615
+msgid "Reactivate"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:614
+msgid "Reactivate this email? It will be moved back to the subscribers list."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:833
+msgid "reCAPTCHA"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:841
+msgid "reCAPTCHA Keys"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:835
+msgid "reCAPTCHA requires valid site and secret keys from Google."
+msgstr ""
+
+#: simplekitmailing/includes/protection.php:129
+#: simplekitmailing/includes/protection.php:137
+msgid "reCAPTCHA verification failed. Please try again."
+msgstr ""
+
+#: simplekitmailing/assets/block.js:75
+#: simplekitmailing/includes/block.php:433
+#: simplekitmailing/includes/settings.php:741
+msgid "Receive our news"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:309
+msgid "Red"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:579
+msgid "Redirection"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:455
+msgid "Registered emails"
+msgstr ""
+
+#: simplekitmailing/includes/privacy.php:25
+msgid "Registered users and subscribers can request an export or erasure through the WordPress privacy tools."
+msgstr ""
+
+#: simplekitmailing/includes/ajax-handlers.php:132
+msgid "Registration recorded but the confirmation email could not be sent. Please try again."
+msgstr ""
+
+#: simplekitmailing/includes/block.php:440
+#: simplekitmailing/includes/settings.php:769
+msgid "Registration successful!"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:113
+#: simplekitmailing/includes/subscribers.php:491
+msgid "Remove"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:504
+msgid "Remove selected"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:490
+msgid "Remove this email?"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:112
+msgid "Remove this list? Contacts will NOT be lost, but will have no list associated."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:592
+msgid "Removed emails"
+msgstr ""
+
+#: simplekitmailing/assets/block.js:231
+msgid "Removed message"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:541
+msgid "Reply-to email"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:537
+msgid "Reply-to name"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:625
+msgid "Request name"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:630
+msgid "Request phone / WhatsApp"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:874
+msgid "Require email confirmation for new subscriptions"
+msgstr ""
+
+#: simplekitmailing/includes/send-handler.php:94
+msgid "Resume"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:314
+msgid "Royal blue"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:165
+msgid "Save"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:915
+msgid "Save settings for this list"
+msgstr ""
+
+#: simplekitmailing/assets/block.js:50
+msgid "Scoped to this block. The default styles are always loaded; use these rules to override them."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:312
+msgid "Sea green"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:450
+msgid "Search"
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:448
+msgid "Search subscribers:"
+msgstr ""
+
+#: simplekitmailing/simplekitmailing.php:246
+msgid "Second mailing list"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:848
+msgid "Secret key"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:517
+msgid "Select"
+msgstr ""
+
+#: simplekitmailing/includes/messages.php:280
+msgid "Select a target list."
+msgstr ""
+
+#: simplekitmailing/includes/messages.php:98
+msgid "Select which mailing list this message will be sent to."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:562
+msgid "Selected CSV file: "
+msgstr ""
+
+#: simplekitmailing/includes/send-handler.php:224
+msgid "Send cancelled."
+msgstr ""
+
+#: simplekitmailing/includes/send-handler.php:218
+msgid "Send paused."
+msgstr ""
+
+#: simplekitmailing/includes/messages.php:341
+msgid "Send registered. Dispatching will begin shortly."
+msgstr ""
+
+#: simplekitmailing/includes/send-handler.php:230
+msgid "Send resumed."
+msgstr ""
+
+#: simplekitmailing/includes/messages.php:88
+#: simplekitmailing/includes/messages.php:91
+msgid "Send test"
+msgstr ""
+
+#: simplekitmailing/includes/messages.php:108
+msgid "Send to all list subscribers"
+msgstr ""
+
+#: simplekitmailing/includes/messages.php:96
+msgid "Send to mailing list"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:526
+msgid "Sender"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:533
+msgid "Sender email"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:529
+msgid "Sender name"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:805
+msgid "Sending settings"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:439
+#: simplekitmailing/includes/settings.php:765
+msgid "Sending..."
+msgstr ""
+
+#: simplekitmailing/assets/block.js:102
+#: simplekitmailing/assets/block.js:152
+#: simplekitmailing/assets/block.js:208
+#: simplekitmailing/includes/admin-menu.php:55
+#: simplekitmailing/includes/admin-menu.php:56
+msgid "Settings"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:474
+msgid "Settings saved successfully for this list."
+msgstr ""
+
+#: simplekitmailing/includes/help.php:56
+msgid "Several factors can influence this, such as the number of images embedded in the messages or a high frequency of sends. One way to alleviate this problem is to correctly configure the SPF/DKIM/DMARC settings for your website's domain. Check with your hosting service provider for the best way to do this in your case."
+msgstr ""
+
+#: simplekitmailing/assets/block.js:169
+msgid "Shown when the email address is not found in the mailing list."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:736
+msgid "Signup block texts"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:617
+msgid "Signup form"
+msgstr ""
+
+#: simplekitmailing/includes/admin-menu.php:8
+#: simplekitmailing/includes/help.php:16
+#: simplekitmailing/includes/privacy.php:139
+#: simplekitmailing/includes/privacy.php:35
+msgid "Simple Kit Mailing"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:286
+msgid "Simple Kit Mailing Collect"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:288
+msgid "Simple Kit Mailing Confirm"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:499
+msgid "Simple Kit Mailing Settings"
+msgstr ""
+
+#: simplekitmailing/includes/privacy.php:19
+msgid "Simple Kit Mailing stores the e-mail address, name, phone number and IP address of each subscriber, together with the lists they joined and the messages sent to them."
+msgstr ""
+
+#: simplekitmailing/includes/block.php:287
+msgid "Simple Kit Mailing Unsubscribe"
+msgstr ""
+
+#: simplekitmailing/includes/help.php:23
+msgid "Simplified message sending."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:844
+msgid "Site key"
+msgstr ""
+
+#: simplekitmailing/includes/admin-menu.php:9
+msgid "SK Mailing"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:561
+msgid "SMTP password"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:553
+msgid "SMTP port"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:549
+msgid "SMTP server"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:546
+msgid "SMTP Settings"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:557
+msgid "SMTP username"
+msgstr ""
+
+#: simplekitmailing/includes/send-handler.php:63
+msgid "Status"
+msgstr ""
+
+#: simplekitmailing/includes/messages.php:72
+#: simplekitmailing/includes/send-handler.php:58
+msgid "Subject"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:825
+msgid "Submission protection"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:438
+#: simplekitmailing/includes/settings.php:761
+msgid "Subscribe"
+msgstr ""
+
+#: simplekitmailing/includes/messages.php:104
+msgid "subscribers"
+msgstr ""
+
+#: simplekitmailing/includes/admin-menu.php:19
+#: simplekitmailing/includes/admin-menu.php:20
+#: simplekitmailing/includes/subscribers.php:409
+#: simplekitmailing/includes/subscribers.php:91
+msgid "Subscribers"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:294
+msgid "Subscription confirmation block for double opt-in. Should be placed on the page configured in Simple Kit Mailing > Settings."
+msgstr ""
+
+#: simplekitmailing/assets/block.js:217
+#: simplekitmailing/includes/settings.php:768
+msgid "Success message"
+msgstr ""
+
+#: simplekitmailing/assets/block.js:112
+msgid "Target list"
+msgstr ""
+
+#: simplekitmailing/assets/block.js:98
+msgid "Target list:"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:305
+msgid "Teal"
+msgstr ""
+
+#: simplekitmailing/includes/messages.php:230
+msgid "Test sent successfully!"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:788
+msgid "Text added at the end of each sent message. Use [LINK] as a placeholder for the unsubscribe URL. If [LINK] is not included, the URL will be appended at the end."
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:699
+msgid "Thank you for your support!"
+msgstr ""
+
+#: simplekitmailing/includes/block.php:228
+msgid "The anti-spam check could not be completed. Please reload the page and try again."
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:194
+#: simplekitmailing/includes/backup.php:465
+msgid "The backup could not be generated."
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:448
+msgid "The backup could not be imported. The current data was kept."
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:569
+msgid "The backup file is empty."
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:572
+msgid "The backup file is larger than the allowed limit."
+msgstr ""
+
+#: simplekitmailing/includes/protection.php:147
+msgid "The configured anti-spam protection is not available. Please contact the site administrator."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:756
+msgid "The CSV file is empty or larger than the 5 MB limit."
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:440
+msgid "The current data could not be replaced."
+msgstr ""
+
+#: simplekitmailing/includes/block.php:563
+#: simplekitmailing/includes/settings.php:793
+msgid "The email address was not found in our mailing list."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:732
+msgid "The file exceeds the maximum size allowed by PHP."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:733
+msgid "The file exceeds the maximum size defined in the form."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:734
+msgid "The file upload was partial."
+msgstr ""
+
+#: simplekitmailing/includes/help.php:32
+msgid "The final settings are very important! First, indicate how many messages will be sent every 10 seconds at the time of sending. Some SMTP services may limit your sending capacity, so it's important to adjust accordingly. Next, we have the protection of the address registration form. It is recommended to choose reCaptcha and register your configuration keys here (which you can get for free on the service's website). Finally, you can activate \"double opt-in\" during registration, which is recommended. With this setting active, when registering an address, the visitor will receive a message asking them to confirm the subscription - the email will only be added if they click on the address received in this confirmation message, which leads to the page indicated in this configuration."
+msgstr ""
+
+#: simplekitmailing/includes/messages.php:215
+msgid "The message content is empty. Write something before sending."
+msgstr ""
+
+#: simplekitmailing/includes/help.php:29
+msgid "The next adjustment to be made is to indicate the page where subscribers to your lists will be directed after registering their addresses (a thank-you page, for example). In addition, also indicate a page that will manage unsubscription – a link to it will be incorporated into all sent messages so that subscribers can cancel their subscription. Also indicate what information will be collected in addition to the email address."
+msgstr ""
+
+#: simplekitmailing/includes/help.php:34
+msgid "The page redirected after registration doesn't need any special block – it's just a regular page with your post-registration message, which could be a thank you and/or instructions about double opt-in. The unsubscribe page, however, needs to include the \"Simple Kit Mailing Unsubscribe\" block, with similar settings to the previous one."
+msgstr ""
+
+#: simplekitmailing/includes/help.php:35
+msgid "The same applies to the \"Simple Kit Mailing Confirm\" block, which should be placed on the double opt-in link page."
+msgstr ""
+
+#: simplekitmailing/includes/messages.php:300
+msgid "The selected list has no subscribers."
+msgstr ""
+
+#: simplekitmailing/includes/privacy.php:187
+msgid "The subscription records for this address were deleted."
+msgstr ""
+
+#: simplekitmailing/includes/help.php:31
+msgid "The text displayed in the blocks created by the plugin on your pages, such as the registration form, removal form, and confirmation form, is the next adjustment to be made."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:285
+msgid "Theme: %s"
+msgstr ""
+
+#: simplekitmailing/simplekitmailing.php:247
+msgid "Third mailing list"
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:428
+msgid "This backup does not contain any records."
+msgstr ""
+
+#: simplekitmailing/includes/ajax-handlers.php:113
+#: simplekitmailing/includes/ajax-handlers.php:130
+msgid "This email is already registered in this list."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:863
+msgid "This email is already subscribed to the selected list."
+msgstr ""
+
+#: simplekitmailing/includes/block.php:692
+msgid "This email is in our removed list and cannot be subscribed."
+msgstr ""
+
+#: simplekitmailing/includes/ajax-handlers.php:102
+#: simplekitmailing/includes/ajax-handlers.php:128
+msgid "This email is in the removed list and cannot be registered again."
+msgstr ""
+
+#: simplekitmailing/includes/subscribers.php:850
+msgid "This email is in the removed list. Reactivate it in the removed emails section."
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:684
+msgid "This is a free plugin. If you find its features useful, please consider making a donation of any amount to its creator, Lucas Junqueira. To do so, use the form below to donate via PayPal."
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:735
+msgid "This is a free plugin. If you find its features useful, please consider making a donation of any amount to its creator. To do so, Please access the Donate sub menu."
+msgstr ""
+
+#: simplekitmailing/includes/help.php:17
+msgid "This plugin was created to simplify the management of small contact lists, from collecting email addresses to sending messages. It is designed for very small lists (only a few dozen) with infrequent mailings. The entire process takes place on your own website, using your domain's SMTP service, without the need for other external services."
+msgstr ""
+
+#: simplekitmailing/includes/help.php:48
+msgid "This plugin was created with small lists and few sends in mind. The biggest limitation is the restrictions that are normally imposed by SMTP services. Adjust your list settings accordingly."
+msgstr ""
+
+#: simplekitmailing/includes/block.php:565
+msgid "This unsubscribe link is invalid or has expired. Please use the link from the most recent email."
+msgstr ""
+
+#: simplekitmailing/includes/ajax-handlers.php:51
+msgid "Too many requests. Please try again later."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:313
+msgid "Turquoise"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:701
+msgid "Uncheck to send only the message body, without the header and/or footer defined below."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:598
+#: simplekitmailing/includes/unsubscribe.php:89
+msgid "Unsubscribe"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:773
+msgid "Unsubscribe block texts"
+msgstr ""
+
+#: simplekitmailing/assets/block.js:136
+#: simplekitmailing/includes/block.php:561
+#: simplekitmailing/includes/settings.php:778
+msgid "Unsubscribe email"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:601
+msgid "Unsubscribe page"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:785
+msgid "Unsubscribe text in emails"
+msgstr ""
+
+#: simplekitmailing/includes/unsubscribe.php:86
+msgid "Unsubscribed"
+msgstr ""
+
+#: simplekitmailing/includes/privacy.php:122
+msgid "Unsubscribed addresses"
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:612
+msgid "Upload a previously exported JSON backup file to restore your data."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:910
+msgid "Use {confirm_link} as a placeholder for the confirmation link, and {unsubscribe_link} as a placeholder for the unsubscribe link. These will be replaced with the actual URLs when the email is sent."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:801
+msgid "Use the unsubscribe link sent in the email to remove your registration."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:300
+msgid "Very dark gray"
+msgstr ""
+
+#: simplekitmailing/includes/backup.php:613
+msgid "Warning:"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:867
+msgid "When enabled, new subscribers must confirm their email address by clicking a link sent via email before being added to this list."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:322
+msgid "White"
+msgstr ""
+
+#: simplekitmailing/includes/help.php:33
+msgid "With the list configured, it's time to adjust the website pages. The first is the registration page. Add a \"Simple Kit Mailing Collect\" block and adjust some of its options: first, the title to be displayed (remember that all other displayed texts are adjusted in the list configuration). Also indicate which of your lists it is related to. Finally, you can adjust the visual properties of this block in \"custom CSS\"."
+msgstr ""
+
+#: simplekitmailing/includes/help.php:36
+msgid "With the pages prepared, back in the plugin menu, you will find the list of subscribers on the \"subscribers\" page. From here you can even export the registered contacts as a spreadsheet."
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:319
+msgid "Yellow"
+msgstr ""
+
+#: simplekitmailing/includes/settings.php:311
+msgid "Yellow green"
+msgstr ""
+
+#: simplekitmailing/includes/help.php:52
+msgid "Yes! They will be embedded in the text, but remember that, firstly, many message receiving services hide images until the reader confirms their viewing and, secondly, that including many images in a message increases the chances of it going to a spam folder."
+msgstr ""
+
+#: simplekitmailing/includes/help.php:44
+msgid "You configure, individually for each list, the SMTP service associated with the sender's address, as you would with a traditional email program. The plugin will use this service to send the messages."
+msgstr ""
+
+#: simplekitmailing/includes/ajax-handlers.php:27
+#: simplekitmailing/includes/block.php:222
+msgid "You need to agree to our terms to register your email."
+msgstr ""
+
+#: simplekitmailing/includes/help.php:38
+msgid "You will be taken to the \"messages\" menu, which contains the sending process. It is necessary to keep this page open and active for all messages to be sent at the rate you set in the list settings. You can pause or even cancel the sending of remaining messages at any time."
+msgstr ""
+
+#: simplekitmailing/includes/block.php:690
+msgid "Your email has been confirmed! You are now subscribed to our mailing list."
+msgstr ""
+
+#: simplekitmailing/includes/block.php:562
+#: simplekitmailing/includes/settings.php:782
+msgid "Your email has been removed from our mailing list."
+msgstr ""
+
+#: simplekitmailing/includes/unsubscribe.php:75
+msgid "Your email has been removed from our mailing list. You will no longer receive our messages."
+msgstr ""
+
+#: simplekitmailing/includes/ajax-handlers.php:14
+#: simplekitmailing/includes/block.php:229
+msgid "Your session expired. Please reload the page and try again."
 msgstr ""

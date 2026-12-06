@@ -66,16 +66,6 @@ function simplekitdownloads_donation_notice() {
             </a>
         </p>
     </div>
-    <script>
-    jQuery(document).ready(function($) {
-        $(document).on('click', '#simplekitdownloads-donation-notice .notice-dismiss', function() {
-            $.post(ajaxurl, {
-                action: 'simplekitdownloads_dismiss_donation',
-                _ajax_nonce: '<?php echo esc_js(wp_create_nonce('simplekitdownloads_dismiss_donation')); ?>'
-            });
-        });
-    });
-    </script>
     <?php
 }
 

@@ -1,0 +1,35 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "simplekitforms/form",
+  "title": "Simple Kit Form",
+  "category": "widgets",
+  "icon": "feedback",
+  "description": "Displays a form created in Simple Kit Forms.",
+  "keywords": ["form", "forms", "contact"],
+  "textdomain": "simplekitforms",
+  "attributes": {
+    "form_id": {
+      "type": "number",
+      "default": 0
+    },
+    "custom_css": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "supports": {
+    "html": false,
+    "anchor": true,
+    "className": true
+  },
+  "example": {
+    "attributes": {
+      "form_id": 0
+    }
+  },
+  "editorScript": "simplekitforms-block",
+  "style": "simplekitforms-frontend",
+  "viewScript": "simplekitforms-frontend",
+  "render": "file:./render.php"
+}

@@ -2,437 +2,829 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Simple Kit Downloads 1.0.0\n"
+"Project-Id-Version: Simple Kit Downloads 1.4.2\n"
 "Report-Msgid-Bugs-To: https://github.com/lucasjunqueira-var/simplekit\n"
-"POT-Creation-Date: 2026-10-21 00:00+0000\n"
-"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
+"POT-Creation-Date: 2026-11-02T00:00:00+00:00\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Simple Kit Downloads POT generator\n"
+"PO-Revision-Date: 2026-11-02T00:00:00+00:00\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"X-Generator: Simple Kit POT generator\n"
 "X-Domain: simplekitdownloads\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: simplekitdownloads/blocks/download/index.js:46
+msgid "-- Select download --"
+msgstr ""
+
+#: simplekitdownloads/includes/statistics.php:248
 msgid "(unnamed)"
 msgstr ""
 
+#: simplekitdownloads/includes/statistics.php:93
+msgid "%d statistics record deleted."
+msgid_plural "%d statistics records deleted."
+msgstr[0] ""
+msgstr[1] ""
+
+#: simplekitdownloads/includes/backup.php:502
+#: simplekitdownloads/includes/backup.php:540
+#: simplekitdownloads/includes/donate.php:9
+#: simplekitdownloads/includes/downloads.php:237
+#: simplekitdownloads/includes/downloads.php:300
+#: simplekitdownloads/includes/downloads.php:329
+#: simplekitdownloads/includes/downloads.php:423
+#: simplekitdownloads/includes/downloads.php:512
+#: simplekitdownloads/includes/downloads.php:542
+#: simplekitdownloads/includes/help.php:9
+#: simplekitdownloads/includes/settings.php:99
+#: simplekitdownloads/includes/statistics.php:10
+#: simplekitdownloads/includes/statistics.php:443
 msgid "Access denied."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:603
+#: simplekitdownloads/includes/downloads.php:861
 msgid "Actions"
 msgstr ""
 
-msgid "Added"
-msgstr ""
-
+#: simplekitdownloads/includes/downloads.php:576
 msgid "Add New"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:697
 msgid "Add new download"
 msgstr ""
 
-msgid "Add the corresponding block to your post or page, indicating the download to be performed and the version. You can also adjust the button\\"
+#: simplekitdownloads/includes/help.php:39
+msgid "Add the corresponding block to your post or page, indicating the download to be performed and the version. You can also adjust the button's visual properties. When clicked, the button starts the file download and records the moment the file is accessed."
 msgstr ""
 
+#: simplekitdownloads/includes/help.php:36
 msgid "Add the various versions of your file, numbering them. You can use three numbering patterns: #, #.#, or #.#.# (such as \"25\", \"25.2\", or \"25.0.15\")."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:742
+#: simplekitdownloads/includes/downloads.php:831
 msgid "Add version"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:860
+msgid "Added"
+msgstr ""
+
+#: simplekitdownloads/includes/downloads.php:699
 msgid "Back to Files"
 msgstr ""
 
+#: simplekitdownloads/includes/statistics.php:364
 msgid "Back to Statistics"
 msgstr ""
 
+#: simplekitdownloads/includes/admin-menu.php:50
+#: simplekitdownloads/includes/admin-menu.php:51
+#: simplekitdownloads/includes/backup.php:619
 msgid "Backup"
 msgstr ""
 
-msgid "Backup file generated successfully."
-msgstr ""
-
+#: simplekitdownloads/includes/backup.php:606
 msgid "Backup imported successfully."
 msgstr ""
 
+#: simplekitdownloads/includes/settings.php:137
 msgid "Button appearance"
 msgstr ""
 
-msgid "Button texts"
+#: simplekitdownloads/blocks/download/index.js:202
+msgid "Button text"
 msgstr ""
 
+#: simplekitdownloads/includes/settings.php:124
 msgid "Button text with version"
 msgstr ""
 
+#: simplekitdownloads/includes/settings.php:110
+msgid "Button texts"
+msgstr ""
+
+#: simplekitdownloads/includes/downloads.php:836
 msgid "Cancel"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:591
 msgid "Clear"
 msgstr ""
 
+#: simplekitdownloads/includes/backup.php:164
 msgid "Could not create the backup file in the uploads folder."
 msgstr ""
 
+#: simplekitdownloads/includes/backup.php:445
+msgid "Could not create the backup folder."
+msgstr ""
+
+#: simplekitdownloads/includes/backup.php:153
+#: simplekitdownloads/includes/backup.php:160
+msgid "Could not initialize the WordPress filesystem."
+msgstr ""
+
+#: simplekitdownloads/blocks/download/index.js:151
+msgid "Create a download in Simple Kit Downloads first."
+msgstr ""
+
+#: simplekitdownloads/includes/help.php:33
 msgid "Create a download record."
 msgstr ""
 
+#: simplekitdownloads/includes/help.php:23
 msgid "Create as many file downloads as you want."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:722
 msgid "Create download"
 msgstr ""
 
+#: simplekitdownloads/blocks/download/index.js:102
+#: simplekitdownloads/includes/block.php:71
 msgid "Current (latest)"
 msgstr ""
 
+#: simplekitdownloads/blocks/download/index.js:196
+msgid "Current always points to the latest version when the button is clicked."
+msgstr ""
+
+#: simplekitdownloads/includes/backup.php:630
 msgid "Current data: %1$d downloads, %2$d versions and %3$d statistics records."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:802
 msgid "Current file: %s. Select a new file to replace it."
 msgstr ""
 
+#: simplekitdownloads/blocks/download/index.js:208
+#: simplekitdownloads/blocks/download/index.js:218
+msgid "Custom CSS"
+msgstr ""
+
+#: simplekitdownloads/includes/privacy.php:137
+msgid "Date/time"
+msgstr ""
+
+#: simplekitdownloads/includes/statistics.php:273
+msgid "days"
+msgstr ""
+
+#: simplekitdownloads/includes/settings.php:114
 msgid "Default button text"
 msgstr ""
 
+#: simplekitdownloads/includes/settings.php:144
 msgid "Default classes: .simplekitdownloads-button (link) and .simplekitdownloads-block (wrapper)."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:661
+#: simplekitdownloads/includes/downloads.php:920
 msgid "Delete"
 msgstr ""
 
-msgid "Deleted"
+#: simplekitdownloads/includes/statistics.php:274
+msgid "Delete old statistics"
 msgstr ""
 
-msgid "Deleted downloads"
+#: simplekitdownloads/includes/statistics.php:268
+msgid "Delete the statistics older than the selected period?"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:656
 msgid "Delete this download? The statistics will be kept."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:915
 msgid "Delete this version? The statistics will be kept."
 msgstr ""
 
+#: simplekitdownloads/includes/statistics.php:251
+msgid "Deleted"
+msgstr ""
+
+#: simplekitdownloads/includes/statistics.php:221
+msgid "Deleted downloads"
+msgstr ""
+
+#: simplekitdownloads/blocks/download/index.js:88
+#: simplekitdownloads/includes/block.php:97
+msgid "Displays a download button and records download statistics."
+msgstr ""
+
+#: simplekitdownloads/includes/admin-menu.php:68
+#: simplekitdownloads/includes/admin-menu.php:69
+#: simplekitdownloads/includes/donate.php:13
+#: simplekitdownloads/includes/donate.php:65
 msgid "Donate"
 msgstr ""
 
+#: simplekitdownloads/includes/donate.php:25
 msgid "Donate with PayPal button"
 msgstr ""
 
+#: simplekitdownloads/blocks/download/index.js:189
+#: simplekitdownloads/blocks/download/index.js:25
+#: simplekitdownloads/includes/privacy.php:129
+#: simplekitdownloads/includes/settings.php:58
+#: simplekitdownloads/includes/statistics.php:190
+#: simplekitdownloads/includes/statistics.php:228
 msgid "Download"
 msgstr ""
 
-msgid "Download backup file"
-msgstr ""
-
+#: simplekitdownloads/includes/downloads.php:289
 msgid "Download created. Now add a version to it."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:319
 msgid "Download deleted. Its statistics were kept."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:252
+#: simplekitdownloads/includes/downloads.php:309
+#: simplekitdownloads/includes/downloads.php:340
+#: simplekitdownloads/includes/downloads.php:679
+#: simplekitdownloads/includes/statistics.php:338
 msgid "Download not found."
 msgstr ""
 
-msgid "Downloads"
+#: simplekitdownloads/includes/privacy.php:125
+msgid "Download records"
 msgstr ""
 
-msgid "Downloads registered"
+#: simplekitdownloads/includes/privacy.php:24
+msgid "Download records are kept until an administrator deletes them or imports a backup that replaces them."
 msgstr ""
 
+#: simplekitdownloads/blocks/download/index.js:187
+msgid "Download settings"
+msgstr ""
+
+#: simplekitdownloads/includes/downloads.php:271
 msgid "Download updated."
 msgstr ""
 
+#: simplekitdownloads/blocks/download/index.js:26
+#: simplekitdownloads/includes/settings.php:63
 msgid "Download v%version%"
 msgstr ""
 
+#: simplekitdownloads/blocks/download/index.js:178
+msgid "Download:"
+msgstr ""
+
+#: simplekitdownloads/includes/downloads.php:601
+#: simplekitdownloads/includes/statistics.php:191
+#: simplekitdownloads/includes/statistics.php:229
+#: simplekitdownloads/includes/statistics.php:377
+#: simplekitdownloads/includes/statistics.php:398
+msgid "Downloads"
+msgstr ""
+
+#: simplekitdownloads/includes/statistics.php:166
+msgid "Downloads registered"
+msgstr ""
+
+#: simplekitdownloads/includes/downloads.php:768
 msgid "e.g. 25.1"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:714
 msgid "e.g. Product catalog"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:649
+#: simplekitdownloads/includes/downloads.php:911
 msgid "Edit"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:696
 msgid "Edit download"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:739
 msgid "Edit version %s"
 msgstr ""
 
+#: simplekitdownloads/blocks/download/index.js:219
+msgid "Enter CSS rules without <style> tags. @import and remote url() rules are removed."
+msgstr ""
+
+#: simplekitdownloads/includes/backup.php:580
+#: simplekitdownloads/includes/backup.php:588
 msgid "Error uploading the backup file."
 msgstr ""
 
+#: simplekitdownloads/includes/backup.php:638
 msgid "Export"
 msgstr ""
 
+#: simplekitdownloads/includes/statistics.php:180
+#: simplekitdownloads/includes/statistics.php:387
 msgid "Export CSV"
 msgstr ""
 
+#: simplekitdownloads/includes/statistics.php:183
+#: simplekitdownloads/includes/statistics.php:390
 msgid "Export full log (CSV)"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:794
+#: simplekitdownloads/includes/downloads.php:858
 msgid "File"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:901
 msgid "File missing"
 msgstr ""
 
+#: simplekitdownloads/includes/storage.php:570
+#: simplekitdownloads/includes/storage.php:576
 msgid "File not found."
 msgstr ""
 
+#: simplekitdownloads/includes/admin-menu.php:23
+#: simplekitdownloads/includes/admin-menu.php:24
+#: simplekitdownloads/includes/downloads.php:574
 msgid "Files"
 msgstr ""
 
+#: simplekitdownloads/includes/backup.php:646
 msgid "Generate backup file"
 msgstr ""
 
+#: simplekitdownloads/includes/admin-menu.php:59
+#: simplekitdownloads/includes/admin-menu.php:60
 msgid "Help"
 msgstr ""
 
+#: simplekitdownloads/includes/help.php:13
 msgid "Help & Documentation"
 msgstr ""
 
+#: simplekitdownloads/includes/help.php:21
 msgid "Highlights"
 msgstr ""
 
+#: simplekitdownloads/includes/help.php:28
 msgid "How the plugin works"
 msgstr ""
 
+#: simplekitdownloads/includes/backup.php:667
+msgid "I understand that the current downloads, versions and statistics will be replaced."
+msgstr ""
+
+#: simplekitdownloads/includes/backup.php:655
 msgid "Import"
 msgstr ""
 
+#: simplekitdownloads/includes/backup.php:670
 msgid "Import backup"
 msgstr ""
 
+#: simplekitdownloads/includes/backup.php:657
 msgid "Importing a backup replaces all current downloads, versions and statistics. This action cannot be undone."
 msgstr ""
 
+#: simplekitdownloads/includes/privacy.php:141
+msgid "IP address"
+msgstr ""
+
+#: simplekitdownloads/includes/privacy.php:26
+msgid "IP addresses can be anonymized from the Statistics screen, and registered users can request an export or erasure through the WordPress privacy tools."
+msgstr ""
+
+#: simplekitdownloads/includes/statistics.php:271
+msgid "Keep only the last"
+msgstr ""
+
+#: simplekitdownloads/includes/downloads.php:602
+#: simplekitdownloads/includes/statistics.php:174
 msgid "Last download"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:638
 msgid "latest: %s"
 msgstr ""
 
+#: simplekitdownloads/blocks/download/index.js:203
+msgid "Leave empty to use the default text from Setup. Use %version% to insert the version."
+msgstr ""
+
+#: simplekitdownloads/includes/settings.php:139
 msgid "Leave the field below empty to use the built-in styles. The rules are applied globally to every download button."
 msgstr ""
 
+#: simplekitdownloads/includes/statistics.php:263
+msgid "Maintenance"
+msgstr ""
+
+#: simplekitdownloads/includes/help.php:18
 msgid "Manage file downloads on your website, with access counters and version management."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:809
 msgid "Maximum upload size allowed by the server: %s."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:599
+#: simplekitdownloads/includes/downloads.php:709
 msgid "Name"
 msgstr ""
 
+#: simplekitdownloads/includes/statistics.php:193
+#: simplekitdownloads/includes/statistics.php:231
+#: simplekitdownloads/includes/statistics.php:400
 msgid "Newest download"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:611
 msgid "No downloads found for this search."
 msgstr ""
 
+#: simplekitdownloads/includes/statistics.php:406
 msgid "No downloads recorded for this download."
 msgstr ""
 
+#: simplekitdownloads/includes/statistics.php:199
 msgid "No downloads registered yet."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:612
 msgid "No downloads yet. Use \"Add New\" to create the first one."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:475
 msgid "No new file was selected. The current file was kept."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:770
 msgid "Numeric version, optionally with dots: 25, 25.1 or 25.0.1. The highest version is used by \"current\"."
 msgstr ""
 
+#: simplekitdownloads/includes/statistics.php:192
+#: simplekitdownloads/includes/statistics.php:230
+#: simplekitdownloads/includes/statistics.php:399
 msgid "Oldest download"
 msgstr ""
 
+#: simplekitdownloads/includes/backup.php:574
+msgid "Please confirm that the current data will be replaced."
+msgstr ""
+
+#: simplekitdownloads/includes/downloads.php:247
 msgid "Please enter a name for the download."
 msgstr ""
 
+#: simplekitdownloads/includes/storage.php:517
+#: simplekitdownloads/includes/storage.php:522
 msgid "Please enter a URL."
 msgstr ""
 
+#: simplekitdownloads/includes/storage.php:470
+#: simplekitdownloads/includes/storage.php:475
 msgid "Please enter a version."
 msgstr ""
 
+#: simplekitdownloads/includes/statistics.php:75
+msgid "Please enter the number of days to keep."
+msgstr ""
+
+#: simplekitdownloads/includes/downloads.php:393
+#: simplekitdownloads/includes/downloads.php:477
+#: simplekitdownloads/includes/storage.php:209
 msgid "Please select a file to upload."
 msgstr ""
 
+#: simplekitdownloads/includes/settings.php:156
 msgid "Record the visitor IP address on each download"
 msgstr ""
 
+#: simplekitdownloads/includes/help.php:24
 msgid "Register multiple versions of the same file and allow independent downloads, or always download the most recent one."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:716
 msgid "Renaming a download also updates the name shown in the statistics."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:722
 msgid "Save changes"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:831
 msgid "Save version"
 msgstr ""
 
+#: simplekitdownloads/blocks/download/index.js:216
+msgid "Scoped to this block. The default styles are always loaded; use these rules to override them."
+msgstr ""
+
+#: simplekitdownloads/includes/downloads.php:588
 msgid "Search"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:583
+#: simplekitdownloads/includes/downloads.php:587
 msgid "Search downloads"
 msgstr ""
 
+#: simplekitdownloads/blocks/download/index.js:150
+msgid "Select a download in the block settings."
+msgstr ""
+
+#: simplekitdownloads/includes/admin-menu.php:41
+#: simplekitdownloads/includes/admin-menu.php:42
+#: simplekitdownloads/includes/settings.php:103
 msgid "Setup"
 msgstr ""
 
+#: simplekitdownloads/blocks/download/index.js:148
+#: simplekitdownloads/blocks/download/index.js:164
+#: simplekitdownloads/blocks/download/index.js:87
+#: simplekitdownloads/includes/block.php:96
+msgid "Simple Kit Download"
+msgstr ""
+
+#: simplekitdownloads/includes/admin-menu.php:11
+#: simplekitdownloads/includes/help.php:16
+#: simplekitdownloads/includes/privacy.php:158
+#: simplekitdownloads/includes/privacy.php:97
 msgid "Simple Kit Downloads"
 msgstr ""
 
+#: simplekitdownloads/includes/privacy.php:20
+msgid "Simple Kit Downloads records one row per download, with the download name, version and date/time."
+msgstr ""
+
+#: simplekitdownloads/includes/downloads.php:859
 msgid "Size"
 msgstr ""
 
+#: simplekitdownloads/includes/admin-menu.php:12
 msgid "SK Downloads"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:778
+#: simplekitdownloads/includes/downloads.php:857
 msgid "Source"
 msgstr ""
 
+#: simplekitdownloads/includes/help.php:30
 msgid "Start by configuring the global display of your download buttons, including their graphic and text properties."
 msgstr ""
 
+#: simplekitdownloads/includes/admin-menu.php:32
+#: simplekitdownloads/includes/admin-menu.php:33
+#: simplekitdownloads/includes/downloads.php:652
+#: simplekitdownloads/includes/settings.php:147
+#: simplekitdownloads/includes/statistics.php:150
 msgid "Statistics"
 msgstr ""
 
+#: simplekitdownloads/includes/statistics.php:265
+msgid "Statistics records are never deleted automatically. Use this form to remove old records and reduce the size of the log table."
+msgstr ""
+
+#: simplekitdownloads/includes/statistics.php:360
 msgid "Statistics: %s"
 msgstr ""
 
+#: simplekitdownloads/includes/donate.php:31
 msgid "Thank you for your support!"
 msgstr ""
 
+#: simplekitdownloads/includes/backup.php:144
+#: simplekitdownloads/includes/backup.php:440
+msgid "The backup could not be generated."
+msgstr ""
+
+#: simplekitdownloads/includes/backup.php:381
+msgid "The backup could not be imported. The current data was kept."
+msgstr ""
+
+#: simplekitdownloads/includes/backup.php:591
+msgid "The backup file is empty."
+msgstr ""
+
+#: simplekitdownloads/includes/backup.php:594
+msgid "The backup file is larger than the allowed limit."
+msgstr ""
+
+#: simplekitdownloads/includes/backup.php:508
+#: simplekitdownloads/includes/backup.php:513
 msgid "The backup file was not found."
 msgstr ""
 
+#: simplekitdownloads/includes/backup.php:640
 msgid "The backup includes the settings, downloads, versions and statistics. Uploaded files are not included; only their metadata is exported."
 msgstr ""
 
+#: simplekitdownloads/includes/backup.php:373
+msgid "The current data could not be replaced."
+msgstr ""
+
+#: simplekitdownloads/includes/downloads.php:284
 msgid "The download could not be created."
 msgstr ""
 
+#: simplekitdownloads/includes/backup.php:650
+msgid "The download starts automatically. The file is removed from the server as soon as it is downloaded."
+msgstr ""
+
+#: simplekitdownloads/includes/storage.php:287
 msgid "The file could not be moved to the plugin uploads folder."
 msgstr ""
 
+#: simplekitdownloads/includes/storage.php:260
 msgid "The file could not be moved to the uploads folder."
 msgstr ""
 
+#: simplekitdownloads/includes/storage.php:213
 msgid "The file could not be uploaded. Please try again."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:825
 msgid "The file is downloaded from its original location. Only URLs on this site domain, or paths starting with /, are accepted."
 msgstr ""
 
+#: simplekitdownloads/includes/storage.php:221
 msgid "The file is larger than the maximum upload size allowed by this server."
 msgstr ""
 
+#: simplekitdownloads/includes/settings.php:159
 msgid "The IP address is stored with the download record and can be exported in the full log CSV. Download records are never deleted automatically."
 msgstr ""
 
+#: simplekitdownloads/includes/privacy.php:209
+msgid "The IP address was removed from the matching download records."
+msgstr ""
+
+#: simplekitdownloads/includes/statistics.php:88
+msgid "The old statistics could not be deleted."
+msgstr ""
+
+#: simplekitdownloads/includes/download-handler.php:77
 msgid "The requested download was not found."
 msgstr ""
 
-msgid "These records were kept after the download was removed."
-msgstr ""
-
+#: simplekitdownloads/includes/storage.php:536
 msgid "The URL is not valid."
 msgstr ""
 
+#: simplekitdownloads/includes/storage.php:525
 msgid "The URL is too long."
 msgstr ""
 
+#: simplekitdownloads/includes/storage.php:539
+#: simplekitdownloads/includes/storage.php:551
 msgid "The URL must point to a file on this site (same domain)."
 msgstr ""
 
+#: simplekitdownloads/includes/storage.php:528
+#: simplekitdownloads/includes/storage.php:558
 msgid "The URL must start with http:// or https://, or be a path starting with /."
 msgstr ""
 
+#: simplekitdownloads/includes/storage.php:548
+msgid "The URL must use HTTPS."
+msgstr ""
+
+#: simplekitdownloads/includes/downloads.php:365
 msgid "The version could not be created. It may already exist."
 msgstr ""
 
+#: simplekitdownloads/includes/storage.php:478
 msgid "The version is too long."
 msgstr ""
 
+#: simplekitdownloads/includes/storage.php:481
 msgid "The version must be numeric, for example 25, 25.1 or 25.0.1."
 msgstr ""
 
+#: simplekitdownloads/includes/statistics.php:223
+msgid "These records were kept after the download was removed."
+msgstr ""
+
+#: simplekitdownloads/includes/backup.php:350
+msgid "This backup does not contain any records."
+msgstr ""
+
+#: simplekitdownloads/includes/downloads.php:851
 msgid "This download has no versions yet. Add the first version above."
 msgstr ""
 
+#: simplekitdownloads/includes/statistics.php:370
 msgid "This download was deleted. Its statistics are kept below."
 msgstr ""
 
+#: simplekitdownloads/includes/backup.php:343
 msgid "This file is not a valid Simple Kit Downloads backup."
 msgstr ""
 
+#: simplekitdownloads/includes/storage.php:217
 msgid "This file type is not allowed."
 msgstr ""
 
+#: simplekitdownloads/includes/donate.php:16
 msgid "This is a free plugin. If you find its features useful, please consider making a donation of any amount to its creator, Lucas Junqueira. To do so, use the form below to donate via PayPal."
 msgstr ""
 
+#: simplekitdownloads/includes/donate.php:63
 msgid "This is a free plugin. If you find its features useful, please consider making a donation of any amount to its creator. To do so, access the Donate sub menu."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:349
 msgid "This version already exists for this download."
 msgstr ""
 
+#: simplekitdownloads/includes/statistics.php:162
 msgid "Total downloads"
 msgstr ""
 
+#: simplekitdownloads/includes/help.php:25
 msgid "Track download statistics for your files by version and export information including the date and time of file access."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:891
 msgid "Upload"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:783
 msgid "Upload a file"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:818
+#: simplekitdownloads/includes/downloads.php:890
 msgid "URL"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:786
 msgid "URL on this site"
 msgstr ""
 
+#: simplekitdownloads/includes/settings.php:131
 msgid "Use %version% where the version number should appear. Use the default text field when an empty version is requested."
 msgstr ""
 
+#: simplekitdownloads/blocks/download/index.js:195
+#: simplekitdownloads/includes/downloads.php:764
+#: simplekitdownloads/includes/downloads.php:856
+#: simplekitdownloads/includes/privacy.php:133
+#: simplekitdownloads/includes/statistics.php:397
 msgid "Version"
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:387
+#: simplekitdownloads/includes/downloads.php:413
 msgid "Version added."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:533
 msgid "Version deleted. Its statistics were kept."
 msgstr ""
 
+#: simplekitdownloads/includes/downloads.php:433
+#: simplekitdownloads/includes/downloads.php:522
 msgid "Version not found."
 msgstr ""
 
-msgid "Versions"
-msgstr ""
-
-msgid "Versions registered"
-msgstr ""
-
-msgid "Versions with downloads"
-msgstr ""
-
+#: simplekitdownloads/includes/downloads.php:463
+#: simplekitdownloads/includes/downloads.php:502
 msgid "Version updated."
 msgstr ""
 
+#: simplekitdownloads/blocks/download/index.js:179
+msgid "Version:"
+msgstr ""
+
+#: simplekitdownloads/includes/downloads.php:600
+#: simplekitdownloads/includes/downloads.php:848
+msgid "Versions"
+msgstr ""
+
+#: simplekitdownloads/includes/statistics.php:170
+msgid "Versions registered"
+msgstr ""
+
+#: simplekitdownloads/includes/statistics.php:381
+msgid "Versions with downloads"
+msgstr ""
+
+#: simplekitdownloads/includes/settings.php:150
 msgid "Visitor IP"
 msgstr ""
 
-msgid "You can track and export your file\\"
+#: simplekitdownloads/includes/privacy.php:22
+msgid "When the \"Record the visitor IP address\" option is enabled, the visitor IP address is stored with each record."
 msgstr ""
 
+#: simplekitdownloads/includes/help.php:42
+msgid "You can track and export your file's download statistics both globally and by version."
+msgstr ""

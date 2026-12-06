@@ -154,6 +154,64 @@ function simplekitregistration_allowed_extensions($allowed_ext) {
     return array_values(array_unique($result));
 }
 
+/**
+ * Extensions that are never accepted, even when the field allows any type.
+ *
+ * Without this list an empty "Allowed extensions" field would store
+ * executable and script-capable files inside the uploads directory. The
+ * .htaccess rule is a second layer, not a substitute.
+ *
+ * @return string[]
+ */
+function simplekitregistration_blocked_extensions() {
+    $blocked = [
+        'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar', 'pht', 'phps',
+        'pl', 'py', 'cgi', 'sh', 'bash', 'exe', 'com', 'bat', 'cmd',
+        'js', 'mjs', 'htm', 'html', 'xhtml', 'shtml',
+        'svg', 'svgz', 'xml', 'xsl', 'htaccess', 'ini', 'conf',
+    ];
+
+    /**
+     * Filter the list of extensions rejected on upload.
+     *
+     * @param string[] $blocked Lowercase extensions.
+     */
+    return array_map('strtolower', (array) apply_filters('simplekitregistration_blocked_extensions', $blocked));
+}
+
+/**
+ * Check a file name against the blocked extension list.
+ *
+ * Double extensions (`report.php.pdf`, `image.php.jpg`) are also rejected.
+ *
+ * @param string $filename Original or stored file name.
+ * @return bool
+ */
+function simplekitregistration_has_blocked_extension($filename) {
+    $filename = strtolower((string) $filename);
+    if ($filename === '') {
+        return false;
+    }
+
+    $filename = str_replace(['%2e', '%00'], ['.', ''], $filename);
+    $parts    = explode('.', basename($filename));
+
+    if (count($parts) < 2) {
+        return false;
+    }
+
+    $blocked    = simplekitregistration_blocked_extensions();
+    $extensions = array_slice($parts, 1);
+
+    foreach ($extensions as $extension) {
+        if (in_array($extension, $blocked, true)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 // ---------------------------------------------------------------------------
 // Store a single uploaded file for a submission
 // ---------------------------------------------------------------------------
@@ -201,8 +259,17 @@ function simplekitregistration_store_uploaded_file($field, $file, $code, $entry_
         $original = 'file';
     }
 
+    if (simplekitregistration_has_blocked_extension($original)) {
+        /* translators: %s: field label. */
+        return new WP_Error('skr_upload_blocked', sprintf(__('The file for "%s" has a type that is not allowed.', 'simplekitregistration'), $label));
+    }
+
     $extension = strtolower((string) pathinfo($original, PATHINFO_EXTENSION));
     $allowed   = simplekitregistration_allowed_extensions($field['allowed_ext'] ?? '');
+    if (empty($allowed) && $extension === '') {
+        /* translators: %s: field label. */
+        return new WP_Error('skr_upload_extension', sprintf(__('The file for "%s" must have an extension.', 'simplekitregistration'), $label));
+    }
     if (!empty($allowed) && !in_array($extension, $allowed, true)) {
         /* translators: 1: field label, 2: comma separated list of allowed extensions. */
         return new WP_Error('skr_upload_extension', sprintf(__('The file for "%1$s" has a type that is not allowed. Allowed extensions: %2$s.', 'simplekitregistration'), $label, implode(', ', $allowed)));

@@ -3,7 +3,7 @@
  * Plugin Name: Simple Kit Registration
  * Plugin URI:  https://github.com/lucasjunqueira-var/simplekit
  * Description: Collect registration data (including file uploads) through forms and let selected evaluators review the submissions on restricted pages of your site.
- * Version:     1.4.0
+ * Version:     1.4.2
  * Requires at least: 6.8
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -16,9 +16,22 @@
 
 defined('ABSPATH') or exit;
 
-define('SIMPLEKITREGISTRATION_VERSION', '1.4.0');
+define('SIMPLEKITREGISTRATION_VERSION', '1.4.2');
 define('SIMPLEKITREGISTRATION_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SIMPLEKITREGISTRATION_PLUGIN_URL', plugin_dir_url(__FILE__));
+
+// ---------------------------------------------------------------------------
+// Text domain (block metadata, editor strings and front-end strings)
+// ---------------------------------------------------------------------------
+add_action('init', 'simplekitregistration_load_textdomain');
+
+function simplekitregistration_load_textdomain() {
+    load_plugin_textdomain(
+        'simplekitregistration',
+        false,
+        dirname(plugin_basename(__FILE__)) . '/languages'
+    );
+}
 
 // ---------------------------------------------------------------------------
 // Activation / Deactivation
@@ -30,19 +43,16 @@ function simplekitregistration_activate() {
     simplekitregistration_create_tables();
     simplekitregistration_ensure_uploads_root();
     update_option('simplekitregistration_db_version', SIMPLEKITREGISTRATION_VERSION);
-
-    // Restore a previously generated backup, if one exists in the uploads dir.
-    if (function_exists('simplekitregistration_restore_backup_on_activation')) {
-        simplekitregistration_restore_backup_on_activation();
-    }
 }
 
+/**
+ * Deactivation must never delete data.
+ *
+ * The tables and the private uploads stay untouched; only uninstall.php
+ * removes them, after an explicit action by the site owner.
+ */
 function simplekitregistration_deactivate() {
-    // Write a ZIP backup (JSON + uploads folder) before dropping the tables.
-    if (function_exists('simplekitregistration_create_backup_zip')) {
-        simplekitregistration_create_backup_zip();
-    }
-    simplekitregistration_drop_tables();
+    // Intentionally empty. Kept so existing installations keep working.
 }
 
 // ---------------------------------------------------------------------------
@@ -181,3 +191,4 @@ require_once SIMPLEKITREGISTRATION_PLUGIN_DIR . 'includes/frontend.php';
 require_once SIMPLEKITREGISTRATION_PLUGIN_DIR . 'includes/admin-menu.php';
 require_once SIMPLEKITREGISTRATION_PLUGIN_DIR . 'includes/backup.php';
 require_once SIMPLEKITREGISTRATION_PLUGIN_DIR . 'includes/help.php';
+require_once SIMPLEKITREGISTRATION_PLUGIN_DIR . 'includes/privacy.php';

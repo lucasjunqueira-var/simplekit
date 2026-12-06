@@ -3,7 +3,7 @@
  * Plugin Name: Simple Kit PDF
  * Plugin URI:  https://github.com/lucasjunqueira-var/simplekit
  * Description: Embed PDF files in posts and pages using pdf.js, with an optional toolbar and download control.
- * Version:     1.4.0
+ * Version:     1.4.2
  * Requires at least: 6.8
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -18,9 +18,16 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('SIMPLEKITPDF_VERSION', '1.4.0');
+define('SIMPLEKITPDF_VERSION', '1.4.2');
 define('SIMPLEKITPDF_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SIMPLEKITPDF_PLUGIN_URL', plugin_dir_url(__FILE__));
+
+/*
+ * Files that browsers load as JavaScript modules. They are streamed by
+ * serve-pdfjs.php so they always carry a JavaScript MIME type, even on hosts
+ * that answer ".mjs" requests with "text/plain".
+ */
+require_once SIMPLEKITPDF_PLUGIN_DIR . 'includes/pdfjs-modules.php';
 
 /*
  * Bundled pdf.js (mozilla/pdf.js), Apache License 2.0.

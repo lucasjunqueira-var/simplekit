@@ -97,4 +97,17 @@ function simplekitdownloads_admin_assets($hook) {
         SIMPLEKITDOWNLOADS_VERSION,
         true
     );
+
+    // Dismiss handler of the donation notice (kept out of donate.php so the
+    // markup stays free of inline scripts).
+    wp_add_inline_script(
+        'simplekitdownloads-admin',
+        'jQuery( function ( $ ) {'
+        . '$( document ).on( "click", "#simplekitdownloads-donation-notice .notice-dismiss", function () {'
+        . '$.post( ajaxurl, { action: "simplekitdownloads_dismiss_donation", _ajax_nonce: '
+        . wp_json_encode(wp_create_nonce('simplekitdownloads_dismiss_donation'))
+        . ' } );'
+        . '} );'
+        . '} );'
+    );
 }

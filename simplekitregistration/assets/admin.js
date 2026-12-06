@@ -185,4 +185,184 @@
     initFieldIndices();
     initOptionsSortable();
 
+    // -----------------------------------------------------------------------
+    // Responses page
+    // -----------------------------------------------------------------------
+    var entries = window.simplekitregistration_entries || {};
+
+    function entriesString(key, fallback) {
+        return (entries.strings && entries.strings[key]) || fallback;
+    }
+
+    function entriesConfig() {
+        return {
+            ajaxUrl: entries.ajaxUrl || window.ajaxurl,
+            nonce: entries.nonce || '',
+            formId: parseInt(entries.formId, 10) || 0
+        };
+    }
+
+    function loadEntry(entryId, showModal, note) {
+        var config = entriesConfig();
+        var $detail = $('#simplekitregistration-entry-detail');
+
+        $detail.html('<p style="text-align:center;padding:40px;">' + entriesString('loading', 'Loading...') + '</p>');
+
+        $.post(config.ajaxUrl, { action: 'simplekitregistration_get_entry', entry_id: entryId, nonce: config.nonce }, function (response) {
+            if (!response || !response.success) {
+                window.alert(response && response.data && response.data.message ? response.data.message : entriesString('errorLoading', 'Error loading details.'));
+                return;
+            }
+
+            var html = response.data.html;
+            if (note) {
+                html = '<div class="notice notice-success inline" style="margin:0 0 10px;"><p>' + note + '</p></div>' + html;
+            }
+
+            $detail.html(html);
+
+            if (showModal) {
+                tb_show(entriesString('responseDetails', 'Response details'), '#TB_inline?width=640&height=620&inlineId=simplekitregistration-entry-detail');
+            } else if ($('#TB_ajaxContent').length) {
+                $('#TB_ajaxContent').html(html);
+                $('#TB_ajaxContent').scrollTop(0);
+            }
+        });
+    }
+
+    $(document).on('click', '.simplekitregistration-view-entry', function () {
+        loadEntry($(this).data('entry-id'), true);
+    });
+
+    $(document).on('click', '.simplekitregistration-add-message', function () {
+        var $btn = $(this);
+        var entryId = $btn.data('entry-id');
+        var $input = $('#skr-message-form-' + entryId).find('.simplekitregistration-message-input');
+        var text = $input.val();
+        var config = entriesConfig();
+
+        if (!text || !$.trim(text)) {
+            window.alert(entriesString('messageEmpty', 'Please write a message before sending.'));
+            return;
+        }
+
+        $btn.prop('disabled', true);
+
+        $.post(config.ajaxUrl, {
+            action: 'simplekitregistration_add_message',
+            entry_id: entryId,
+            message: text,
+            nonce: config.nonce
+        }, function (response) {
+            if (response && response.success) {
+                loadEntry(entryId, false, entriesString('messageSent', 'Message sent.'));
+            } else {
+                window.alert(response && response.data && response.data.message ? response.data.message : entriesString('messageError', 'The message could not be saved.'));
+                $btn.prop('disabled', false);
+            }
+        });
+    });
+
+    $(document).on('click', '.simplekitregistration-delete-entry', function () {
+        var entryId = $(this).data('entry-id');
+        var config = entriesConfig();
+
+        if (!window.confirm(entriesString('confirmDeleteEntry', 'Are you sure you want to delete this response? Uploaded files will also be removed.'))) {
+            return;
+        }
+
+        $.post(config.ajaxUrl, { action: 'simplekitregistration_delete_entry', entry_id: entryId, nonce: config.nonce }, function (response) {
+            if (response && response.success) {
+                window.location.reload();
+            } else {
+                window.alert(response && response.data && response.data.message ? response.data.message : entriesString('errorDelete', 'Error deleting response.'));
+            }
+        });
+    });
+
+    $(document).on('click', '.simplekitregistration-bulk-delete-all', function () {
+        var config = entriesConfig();
+
+        if (!window.confirm(entriesString('confirmDeleteAll', 'Are you sure you want to delete ALL responses for this form? Uploaded files will also be removed.'))) {
+            return;
+        }
+
+        $.post(config.ajaxUrl, { action: 'simplekitregistration_delete_all_entries', form_id: config.formId, nonce: config.nonce }, function (response) {
+            if (response && response.success) {
+                window.alert(response.data.message);
+                window.location.reload();
+            } else {
+                window.alert(response && response.data && response.data.message ? response.data.message : entriesString('error', 'Error.'));
+            }
+        });
+    });
+
+    $(document).on('click', '.simplekitregistration-bulk-keep-recent', function () {
+        var config = entriesConfig();
+        var keep = parseInt($('.simplekitregistration-keep-count').val(), 10);
+
+        if (!window.confirm(entriesString('confirmKeepRecent', 'This will delete all responses except the most recent ones. Are you sure?'))) {
+            return;
+        }
+
+        $.post(config.ajaxUrl, { action: 'simplekitregistration_keep_recent_entries', form_id: config.formId, keep: keep, nonce: config.nonce }, function (response) {
+            if (response && response.success) {
+                window.alert(response.data.message);
+                window.location.reload();
+            } else {
+                window.alert(response && response.data && response.data.message ? response.data.message : entriesString('error', 'Error.'));
+            }
+        });
+    });
+
+    $(document).on('click', '.simplekitregistration-bulk-delete-before-date', function () {
+        var config = entriesConfig();
+        var date = $('.simplekitregistration-before-date').val();
+
+        if (!date) {
+            window.alert(entriesString('selectDate', 'Please select a date.'));
+            return;
+        }
+
+        if (!window.confirm(entriesString('confirmDeleteBefore', 'This will delete all responses before the selected date. Are you sure?'))) {
+            return;
+        }
+
+        $.post(config.ajaxUrl, { action: 'simplekitregistration_delete_entries_before_date', form_id: config.formId, date: date, nonce: config.nonce }, function (response) {
+            if (response && response.success) {
+                window.alert(response.data.message);
+                window.location.reload();
+            } else {
+                window.alert(response && response.data && response.data.message ? response.data.message : entriesString('error', 'Error.'));
+            }
+        });
+    });
+
+    // -----------------------------------------------------------------------
+    // Backup page and donation notice
+    // -----------------------------------------------------------------------
+    $(function () {
+        var $autoDownload = $('[data-skr-auto-download]').first();
+        if ($autoDownload.length && $autoDownload.attr('href')) {
+            window.location.href = $autoDownload.attr('href');
+        }
+    });
+
+    $(document).on('submit', 'form[data-skr-confirm]', function () {
+        return window.confirm($(this).data('skr-confirm'));
+    });
+
+    $(document).on('click', '#simplekitregistration-donation-notice .notice-dismiss', function () {
+        var config = window.simplekitregistration_admin || {};
+        var $notice = $('#simplekitregistration-donation-notice');
+
+        if (!config.ajax_url) {
+            return;
+        }
+
+        $.post(config.ajax_url, {
+            action: 'simplekitregistration_dismiss_donation',
+            _ajax_nonce: $notice.data('nonce') || ''
+        });
+    });
 })(jQuery);

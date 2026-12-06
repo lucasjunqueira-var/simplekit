@@ -22,7 +22,7 @@ function simplekitforms_page_help() {
                 <li>Quick embedding into pages and posts.</li>
                 <li>Review and manage responses directly on the dashboard.</li>
                 <li>Export responses as spreadsheets.</li>
-                <li>Spam protection using reCaptch or Akismet.</li>
+                <li>Spam protection using reCAPTCHA or Akismet.</li>
             </ul>
 
             <h3 style="color:#1d2327;">Available fields</h3>
@@ -34,7 +34,7 @@ function simplekitforms_page_help() {
                 <li>URL</li>
                 <li>Number</li>
                 <li>Phone number</li>
-                <li>Tetx area</li>
+                <li>Textarea</li>
                 <li>Checkboxes</li>
                 <li>Radio buttons</li>
                 <li>Dropdown selectors</li>
@@ -47,7 +47,7 @@ function simplekitforms_page_help() {
             <p>Next, go to the "create form" page. Here, you must give your form a title, specify the thank-you message after it is completed, and enter the text for the submit button.</p>
             <p>After that, in "field palette", add as many fields as you want to your form and click "create form".</p>
             <p>Your form will be available along with the others you create on the "forms" page of the menu. From this list, you can edit, check the responses received, or even remove the form.</p>
-            <p>When editing a page or post where you want to include the form, simply add a "Simple Form Kit" block and, in that block's settings, specify which of your forms should appear. You can also adjust the form's rendering using the custom CSS field.</p>
+            <p>When editing a page or post where you want to include the form, simply add a "Simple Kit Form" block and, in that block's settings, specify which of your forms should appear. You can also adjust the form's rendering using the custom CSS field.</p>
             <p>When reviewing form responses, you'll immediately see the most recent ones in a list, allowing you to directly check details about each one. You can also remove them individually or in groups, and even export them all as a CSV spreadsheet.</p>
             <p>Additionally, on the "backup" page you can make a backup copy of all your forms and received responses, which can even be used to import them into another WordPress installation.</p>
 

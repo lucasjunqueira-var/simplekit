@@ -23,6 +23,20 @@ function simplekitforms_get_all_forms() {
     );
 }
 
+/**
+ * Lightweight list used by the block editor (id + title only).
+ *
+ * @return array
+ */
+function simplekitforms_get_form_choices() {
+    global $wpdb;
+    $table = simplekitforms_get_forms_table();
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+    return $wpdb->get_results(
+        $wpdb->prepare("SELECT id, title FROM %i ORDER BY title ASC", $table)
+    );
+}
+
 function simplekitforms_get_form($id) {
     global $wpdb;
     $table = simplekitforms_get_forms_table();
@@ -89,7 +103,12 @@ function simplekitforms_handle_save_form() {
     $smtp_host       = sanitize_text_field(wp_unslash($_POST['sf_smtp_host'] ?? ''));
     $smtp_port       = sanitize_text_field(wp_unslash($_POST['sf_smtp_port'] ?? '587'));
     $smtp_username   = sanitize_text_field(wp_unslash($_POST['sf_smtp_username'] ?? ''));
-    $smtp_password   = sanitize_text_field(wp_unslash($_POST['sf_smtp_password'] ?? ''));
+    // Passwords must be stored exactly as typed: sanitize_text_field()
+    // collapses repeated spaces and strips characters such as "<" and ">",
+    // which silently corrupts SMTP passwords.
+    $smtp_password   = isset($_POST['sf_smtp_password']) && is_string($_POST['sf_smtp_password'])
+        ? (string) wp_unslash($_POST['sf_smtp_password'])
+        : '';
     $smtp_encryption = sanitize_text_field(wp_unslash($_POST['sf_smtp_encryption'] ?? 'tls'));
     if (!in_array($smtp_encryption, ['tls', 'ssl', 'none'], true)) {
         $smtp_encryption = 'tls';
@@ -109,7 +128,8 @@ function simplekitforms_handle_save_form() {
     // Processar fields_json
     $fields_json = '';
     if (is_array($fields_raw)) {
-        $sanitized = [];
+        $sanitized  = [];
+        $used_names = [];
         foreach ($fields_raw as $index => $field) {
             $type  = sanitize_text_field($field['type'] ?? 'text');
             $label = sanitize_text_field($field['label'] ?? '');
@@ -120,6 +140,17 @@ function simplekitforms_handle_save_form() {
             if (empty($name)) {
                 $name = 'field_' . $index;
             }
+
+            // Responses are stored as a name => value map; duplicate names
+            // would silently overwrite each other.
+            $base_name = $name;
+            $suffix    = 2;
+            while (in_array($name, $used_names, true)) {
+                $name = $base_name . '_' . $suffix;
+                $suffix++;
+            }
+            $used_names[] = $name;
+
             $entry = [
                 'type'     => $type,
                 'label'    => $label,
@@ -177,7 +208,7 @@ function simplekitforms_handle_save_form() {
     $form_formats = ['%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s'];
 
     if ($smtp_password_changed) {
-        $form_data['smtp_password'] = $smtp_password;
+        $form_data['smtp_password'] = simplekitforms_encrypt_value($smtp_password);
         $form_formats[]             = '%s';
     }
 
@@ -225,6 +256,134 @@ function simplekitforms_handle_save_form() {
 }
 
 // ---------------------------------------------------------------------------
+// Enviar e-mail de teste (diagnóstico das configurações de SMTP)
+// ---------------------------------------------------------------------------
+add_action('admin_post_simplekitforms_send_test_email', 'simplekitforms_handle_send_test_email');
+
+function simplekitforms_handle_send_test_email() {
+    if (!current_user_can('manage_options')) {
+        wp_die('Access denied.');
+    }
+
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- used only to build the redirect and verify the nonce below.
+    $form_id = isset($_REQUEST['form_id']) ? (int) $_REQUEST['form_id'] : 0;
+    check_admin_referer('simplekitforms_test_email_' . $form_id, '_sftestnonce');
+
+    $redirect = admin_url('admin.php?page=simplekitforms-create&id=' . $form_id);
+    $form     = $form_id > 0 ? simplekitforms_get_form($form_id) : null;
+
+    if (!$form) {
+        wp_safe_redirect(add_query_arg('sf_test', 'missing', $redirect));
+        exit;
+    }
+
+    $fields = json_decode($form->fields_json, true);
+    if (!is_array($fields)) {
+        $fields = [];
+    }
+
+    // Sample values so the test message resembles a real submission.
+    $sample = [];
+    foreach ($fields as $field) {
+        $name = isset($field['name']) ? (string) $field['name'] : '';
+        if ($name === '') {
+            continue;
+        }
+        $sample[$name] = (isset($field['type']) && $field['type'] === 'file')
+            ? ''
+            : __('Test value', 'simplekitforms');
+    }
+
+    if (empty($sample)) {
+        $sample['test'] = __('Test value', 'simplekitforms');
+    }
+
+    $result = simplekitforms_send_form_notification($form, $sample, $fields, true);
+    simplekitforms_record_notification_status($form_id, $result);
+
+    if (is_wp_error($result)) {
+        set_transient(
+            'simplekitforms_test_email_error_' . get_current_user_id(),
+            $result->get_error_message(),
+            5 * MINUTE_IN_SECONDS
+        );
+        wp_safe_redirect(add_query_arg('sf_test', 'error', $redirect));
+        exit;
+    }
+
+    wp_safe_redirect(add_query_arg('sf_test', 'ok', $redirect));
+    exit;
+}
+
+// ---------------------------------------------------------------------------
+// Avisos sobre a notificação por e-mail (teste e última resposta recebida)
+// ---------------------------------------------------------------------------
+function simplekitforms_render_notification_notices($form_id, $notify_email = '') {
+    $form_id = (int) $form_id;
+    if ($form_id <= 0) {
+        return;
+    }
+
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only status flag created by our own redirect.
+    $test = isset($_GET['sf_test']) ? sanitize_key(wp_unslash($_GET['sf_test'])) : '';
+
+    if ($test === 'ok') {
+        echo '<div class="notice notice-success is-dismissible"><p>';
+        echo esc_html__('Test e-mail sent. Check the notification inbox (including the spam folder).', 'simplekitforms');
+        echo '</p></div>';
+    } elseif ($test === 'error') {
+        $error = get_transient('simplekitforms_test_email_error_' . get_current_user_id());
+        delete_transient('simplekitforms_test_email_error_' . get_current_user_id());
+
+        echo '<div class="notice notice-error"><p><strong>';
+        echo esc_html__('The test e-mail could not be sent.', 'simplekitforms');
+        echo '</strong></p>';
+        if (is_string($error) && $error !== '') {
+            echo '<p><code>' . esc_html($error) . '</code></p>';
+        }
+        echo '</div>';
+    } elseif ($test === 'missing') {
+        echo '<div class="notice notice-error"><p>';
+        echo esc_html__('Save the form before sending a test e-mail.', 'simplekitforms');
+        echo '</p></div>';
+    }
+
+    if (empty($notify_email)) {
+        return;
+    }
+
+    $status = simplekitforms_get_notification_status($form_id);
+    if (empty($status) || empty($status['time'])) {
+        return;
+    }
+
+    $when = wp_date(get_option('date_format') . ' ' . get_option('time_format'), (int) $status['time']);
+
+    if (!empty($status['success'])) {
+        echo '<div class="notice notice-info inline"><p>';
+        printf(
+            /* translators: %s: date and time. */
+            esc_html__('Last notification e-mail sent successfully on %s.', 'simplekitforms'),
+            esc_html($when)
+        );
+        echo '</p></div>';
+        return;
+    }
+
+    echo '<div class="notice notice-error inline"><p><strong>';
+    printf(
+        /* translators: %s: date and time. */
+        esc_html__('The last notification e-mail failed on %s.', 'simplekitforms'),
+        esc_html($when)
+    );
+    echo '</strong></p>';
+    if (!empty($status['message'])) {
+        echo '<p><code>' . esc_html((string) $status['message']) . '</code></p>';
+    }
+    echo '</div>';
+}
+
+// ---------------------------------------------------------------------------
 // Processar exclusão de formulário
 // ---------------------------------------------------------------------------
 add_action('admin_post_simplekitforms_delete_form', 'simplekitforms_handle_delete_form');
@@ -239,12 +398,18 @@ function simplekitforms_handle_delete_form() {
     if ($form_id > 0) {
         global $wpdb;
 
-        // Remove the uploaded files of every response of this form.
-        simplekitforms_delete_form_files($form_id);
+        // Delete entries explicitly: dbDelta does not guarantee that the
+        // FOREIGN KEY cascade exists in every environment.
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $wpdb->delete(simplekitforms_get_entries_table(), ['form_id' => $form_id], ['%d']);
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-        $wpdb->delete(simplekitforms_get_forms_table(), ['id' => $form_id], ['%d']);
-        // Entradas são removidas em cascata (FOREIGN KEY)
+        $deleted = $wpdb->delete(simplekitforms_get_forms_table(), ['id' => $form_id], ['%d']);
+
+        if ($deleted) {
+            // Remove the uploaded files only after the row is gone.
+            simplekitforms_delete_form_files($form_id);
+        }
     }
 
     wp_safe_redirect(admin_url('admin.php?page=simplekitforms&deleted=1'));
@@ -367,6 +532,7 @@ function simplekitforms_page_form_editor() {
     <div class="wrap">
         <h1><?php echo $is_edit ? 'Edit form' : 'Create form'; ?></h1>
         <?php simplekitforms_render_save_error_notice(); ?>
+        <?php simplekitforms_render_notification_notices($form_id, $notify_email); ?>
         <hr class="wp-header-end">
 
         <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
@@ -468,6 +634,19 @@ function simplekitforms_page_form_editor() {
                 <?php submit_button($is_edit ? 'Save form' : 'Create form'); ?>
             </div>
         </form>
+
+        <?php if ($is_edit && !empty($notify_email)) : ?>
+            <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>" style="margin-top:16px;">
+                <?php wp_nonce_field('simplekitforms_test_email_' . (int) $form->id, '_sftestnonce'); ?>
+                <input type="hidden" name="action" value="simplekitforms_send_test_email">
+                <input type="hidden" name="form_id" value="<?php echo (int) $form->id; ?>">
+                <p class="description">
+                    Sends a test message to <strong><?php echo esc_html($notify_email); ?></strong> using the settings saved on this form.
+                    Save the form first so the SMTP settings and password are up to date.
+                </p>
+                <button type="submit" class="button">Send test e-mail</button>
+            </form>
+        <?php endif; ?>
     </div>
     <?php
 }
@@ -522,7 +701,7 @@ function simplekitforms_render_field_row($index, $field) {
                 </label>
                 <label style="display:block;margin-top:4px;">Allowed extensions:
                     <input type="text" name="sf_fields[<?php echo (int) $index; ?>][allowed_ext]" value="<?php echo esc_attr($allowed_ext); ?>" class="regular-text" placeholder="pdf, jpg, png">
-                    <span class="description">Comma separated list. Leave empty to accept any file type.</span>
+                    <span class="description">Comma separated list. Leave empty to use the default safe list.</span>
                 </label>
             <?php endif; ?>
 

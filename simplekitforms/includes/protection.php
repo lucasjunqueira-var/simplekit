@@ -25,7 +25,11 @@ function simplekitforms_get_recaptcha_site_key() {
  * Get reCAPTCHA secret key.
  */
 function simplekitforms_get_recaptcha_secret_key() {
-    return get_option('simplekitforms_recaptcha_secret_key', '');
+    $value = get_option('simplekitforms_recaptcha_secret_key', '');
+
+    return function_exists('simplekitforms_decrypt_value')
+        ? simplekitforms_decrypt_value($value)
+        : $value;
 }
 
 // ---------------------------------------------------------------------------
@@ -33,10 +37,13 @@ function simplekitforms_get_recaptcha_secret_key() {
 // ---------------------------------------------------------------------------
 
 /**
- * Check if Akismet is active and available.
+ * Check if Akismet is active and configured.
  */
 function simplekitforms_akismet_available() {
-    return function_exists('akismet_http_post') || function_exists('akismet_check_spam');
+    return class_exists('Akismet')
+        && is_callable(['Akismet', 'http_post'])
+        && is_callable(['Akismet', 'get_api_key'])
+        && (bool) Akismet::get_api_key();
 }
 
 /**
@@ -46,7 +53,7 @@ function simplekitforms_akismet_available() {
  * @param string $name       Submitter name (optional).
  * @param string $content    Additional content to check (optional).
  * @param string $ip         Submitter IP address (optional).
- * @return bool              True if marked as spam, false if ham.
+ * @return bool              True if marked as spam, false if ham/unavailable.
  */
 function simplekitforms_akismet_check($email, $name = '', $content = '', $ip = '') {
     if (!simplekitforms_akismet_available()) {
@@ -72,15 +79,14 @@ function simplekitforms_akismet_check($email, $name = '', $content = '', $ip = '
 
     $data_string = '';
     foreach ($data as $key => $value) {
-        $data_string .= $key . '=' . rawurlencode(wp_strip_all_tags($value ?? '')) . '&';
+        $data_string .= $key . '=' . rawurlencode(wp_strip_all_tags((string) ($value ?? ''))) . '&';
     }
     $data_string = rtrim($data_string, '&');
 
-    if (function_exists('akismet_http_post')) {
-        $response = akismet_http_post($data_string, 'comment-check');
-        if (isset($response[1]) && $response[1] === 'true') {
-            return true; // Spam
-        }
+    $response = Akismet::http_post($data_string, 'comment-check');
+
+    if (is_array($response) && isset($response[1]) && 'true' === trim((string) $response[1])) {
+        return true; // Spam
     }
 
     return false; // Ham
@@ -123,7 +129,18 @@ function simplekitforms_recaptcha_verify($token, $secret, $threshold = 0.5) {
         return false;
     }
 
+    if (isset($result['action']) && $result['action'] !== 'submit') {
+        return false;
+    }
+
+    $expected_host = apply_filters('simplekitforms_recaptcha_hostname', (string) wp_parse_url(home_url(), PHP_URL_HOST));
+    if ($expected_host !== '' && isset($result['hostname']) && $result['hostname'] !== $expected_host) {
+        return false;
+    }
+
     if (isset($result['score'])) {
+        $threshold = (float) apply_filters('simplekitforms_recaptcha_threshold', $threshold);
+
         return (float) $result['score'] >= $threshold;
     }
 
@@ -154,6 +171,13 @@ function simplekitforms_validate_protection($email, $name = '', $recaptcha_token
     }
 
     if ($protection === 'akismet') {
+        if (!simplekitforms_akismet_available()) {
+            return array(
+                'valid'         => false,
+                'error_message' => 'Akismet is not configured. Please contact the site administrator.',
+            );
+        }
+
         $is_spam = simplekitforms_akismet_check($email, $name);
         if ($is_spam) {
             return array(

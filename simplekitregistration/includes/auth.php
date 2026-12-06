@@ -173,8 +173,10 @@ function simplekitregistration_handle_login() {
     $redirect = isset($_POST['skr_redirect']) ? esc_url_raw(wp_unslash($_POST['skr_redirect'])) : home_url('/');
     $redirect = wp_validate_redirect($redirect, home_url('/'));
 
-    $email    = sanitize_email(wp_unslash($_POST['skr_email'] ?? ''));
-    $password = sanitize_text_field(wp_unslash($_POST['skr_password'] ?? ''));
+    $email = sanitize_email(wp_unslash($_POST['skr_email'] ?? ''));
+    // Password is used verbatim: sanitizing it would change the value the
+    // evaluator registered and the hash comparison would always fail.
+    $password = isset($_POST['skr_password']) ? (string) wp_unslash($_POST['skr_password']) : '';
 
     if (simplekitregistration_login_is_locked() || !is_email($email) || $password === '') {
         simplekitregistration_register_failed_login();

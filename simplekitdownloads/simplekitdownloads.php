@@ -3,7 +3,7 @@
  * Plugin Name: Simple Kit Downloads
  * Plugin URI:  https://github.com/lucasjunqueira-var/simplekit
  * Description: Create download buttons for files and track download statistics.
- * Version:     1.4.0
+ * Version:     1.4.2
  * Requires at least: 6.8
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -16,7 +16,8 @@
 
 defined('ABSPATH') or exit;
 
-define('SIMPLEKITDOWNLOADS_VERSION', '1.4.0');
+define('SIMPLEKITDOWNLOADS_VERSION', '1.4.2');
+define('SIMPLEKITDOWNLOADS_DB_VERSION', '1.0');
 define('SIMPLEKITDOWNLOADS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SIMPLEKITDOWNLOADS_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -24,14 +25,92 @@ define('SIMPLEKITDOWNLOADS_PLUGIN_URL', plugin_dir_url(__FILE__));
 // Activation / deactivation
 // ---------------------------------------------------------------------------
 register_activation_hook(__FILE__, 'simplekitdownloads_activate');
+register_deactivation_hook(__FILE__, 'simplekitdownloads_deactivate');
 
-function simplekitdownloads_activate() {
-    simplekitdownloads_create_tables();
-    simplekitdownloads_ensure_uploads_root();
-    update_option('simplekitdownloads_db_version', SIMPLEKITDOWNLOADS_VERSION);
+/**
+ * Blog IDs that must be prepared or cleaned.
+ *
+ * @return int[]
+ */
+function simplekitdownloads_site_ids() {
+    if (!is_multisite()) {
+        return [0];
+    }
+
+    $sites = get_sites([
+        'fields' => 'ids',
+        'number' => 0,
+    ]);
+
+    return array_map('intval', (array) $sites);
 }
 
-// Deactivation intentionally keeps all data (downloads, files and statistics).
+/**
+ * Create the tables, the uploads folder and restore the JSON backup of one site.
+ */
+function simplekitdownloads_setup_site() {
+    simplekitdownloads_create_tables();
+    simplekitdownloads_ensure_uploads_root();
+    update_option('simplekitdownloads_db_version', SIMPLEKITDOWNLOADS_DB_VERSION);
+
+    if (function_exists('simplekitdownloads_import_from_backup_file')) {
+        simplekitdownloads_import_from_backup_file();
+    }
+}
+
+function simplekitdownloads_activate($network_wide = false) {
+    $blog_ids = $network_wide ? simplekitdownloads_site_ids() : [0];
+
+    foreach ($blog_ids as $blog_id) {
+        if ($blog_id > 0) {
+            switch_to_blog($blog_id);
+        }
+
+        simplekitdownloads_setup_site();
+
+        if ($blog_id > 0) {
+            restore_current_blog();
+        }
+    }
+}
+
+/**
+ * Persist a JSON backup and remove the plugin tables.
+ *
+ * The tables are only dropped when the backup was written successfully, so a
+ * failed write never destroys data.
+ */
+function simplekitdownloads_deactivate($network_wide = false) {
+    $blog_ids = $network_wide ? simplekitdownloads_site_ids() : [0];
+
+    foreach ($blog_ids as $blog_id) {
+        if ($blog_id > 0) {
+            switch_to_blog($blog_id);
+        }
+
+        if (function_exists('simplekitdownloads_write_deactivation_backup')
+            && simplekitdownloads_write_deactivation_backup()
+        ) {
+            simplekitdownloads_drop_tables();
+        }
+
+        if ($blog_id > 0) {
+            restore_current_blog();
+        }
+    }
+}
+
+/**
+ * Drop the plugin tables of the current site.
+ */
+function simplekitdownloads_drop_tables() {
+    global $wpdb;
+
+    foreach (['log', 'versions', 'downloads'] as $name) {
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
+        $wpdb->query($wpdb->prepare('DROP TABLE IF EXISTS %i', simplekitdownloads_table($name)));
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Schema upgrade
@@ -39,12 +118,12 @@ function simplekitdownloads_activate() {
 add_action('plugins_loaded', 'simplekitdownloads_maybe_upgrade_schema');
 
 function simplekitdownloads_maybe_upgrade_schema() {
-    if (get_option('simplekitdownloads_db_version') === SIMPLEKITDOWNLOADS_VERSION) {
+    if (get_option('simplekitdownloads_db_version') === SIMPLEKITDOWNLOADS_DB_VERSION) {
         return;
     }
     simplekitdownloads_create_tables();
     simplekitdownloads_ensure_uploads_root();
-    update_option('simplekitdownloads_db_version', SIMPLEKITDOWNLOADS_VERSION);
+    update_option('simplekitdownloads_db_version', SIMPLEKITDOWNLOADS_DB_VERSION);
 }
 
 // ---------------------------------------------------------------------------
@@ -92,7 +171,8 @@ function simplekitdownloads_create_tables() {
         PRIMARY KEY  (id),
         UNIQUE KEY download_version (download_id, version),
         KEY download_id (download_id),
-        KEY version_sort (version_sort)
+        KEY version_sort (version_sort),
+        KEY download_latest (download_id, version_sort)
     ) $charset;";
 
     $sql_log = "CREATE TABLE $table_log (
@@ -118,6 +198,8 @@ function simplekitdownloads_create_tables() {
     dbDelta($sql_downloads);
     dbDelta($sql_versions);
     dbDelta($sql_log);
+
+    simplekitdownloads_ensure_uploads_root();
 }
 
 // ---------------------------------------------------------------------------
@@ -130,6 +212,7 @@ require_once SIMPLEKITDOWNLOADS_PLUGIN_DIR . 'includes/download-handler.php';
 require_once SIMPLEKITDOWNLOADS_PLUGIN_DIR . 'includes/statistics.php';
 require_once SIMPLEKITDOWNLOADS_PLUGIN_DIR . 'includes/backup.php';
 require_once SIMPLEKITDOWNLOADS_PLUGIN_DIR . 'includes/block.php';
+require_once SIMPLEKITDOWNLOADS_PLUGIN_DIR . 'includes/privacy.php';
 require_once SIMPLEKITDOWNLOADS_PLUGIN_DIR . 'includes/help.php';
 require_once SIMPLEKITDOWNLOADS_PLUGIN_DIR . 'includes/donate.php';
 require_once SIMPLEKITDOWNLOADS_PLUGIN_DIR . 'includes/admin-menu.php';

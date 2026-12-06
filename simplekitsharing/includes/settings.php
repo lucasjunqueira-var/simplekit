@@ -13,11 +13,35 @@ function simplekitsharing_default_share_text() {
 // ---------------------------------------------------------------------------
 function simplekitsharing_get_general_settings() {
     return [
-        'icon'        => get_option('simplekitsharing_icon', ''),
-        'share_text'  => get_option('simplekitsharing_share_text', simplekitsharing_default_share_text()),
-        'share_image' => get_option('simplekitsharing_share_image', ''),
-        'tags'        => get_option('simplekitsharing_tags', ''),
+        'icon'         => get_option('simplekitsharing_icon', ''),
+        'share_text'   => get_option('simplekitsharing_share_text', simplekitsharing_default_share_text()),
+        'share_image'  => get_option('simplekitsharing_share_image', ''),
+        'tags'         => get_option('simplekitsharing_tags', ''),
+        'twitter_site' => get_option('simplekitsharing_twitter_site', ''),
     ];
+}
+
+/**
+ * Sanitize an image option as a URL.
+ *
+ * @param string $value Raw value.
+ * @return string
+ */
+function simplekitsharing_sanitize_url_option($value) {
+    return esc_url_raw(trim((string) $value));
+}
+
+/**
+ * Sanitize the Twitter account used in twitter:site.
+ *
+ * @param string $value Raw value.
+ * @return string
+ */
+function simplekitsharing_sanitize_twitter_option($value) {
+    $value = ltrim(sanitize_text_field((string) $value), '@');
+    $value = preg_replace('/[^A-Za-z0-9_]/', '', $value);
+
+    return $value === '' ? '' : '@' . $value;
 }
 
 // ---------------------------------------------------------------------------
@@ -26,10 +50,31 @@ function simplekitsharing_get_general_settings() {
 add_action('admin_init', 'simplekitsharing_register_settings');
 
 function simplekitsharing_register_settings() {
-    register_setting('simplekitsharing_settings', 'simplekitsharing_icon', 'sanitize_text_field');
-    register_setting('simplekitsharing_settings', 'simplekitsharing_share_text', 'sanitize_textarea_field');
-    register_setting('simplekitsharing_settings', 'simplekitsharing_share_image', 'sanitize_text_field');
-    register_setting('simplekitsharing_settings', 'simplekitsharing_tags', 'sanitize_text_field');
+    register_setting('simplekitsharing_settings', 'simplekitsharing_icon', [
+        'type'              => 'string',
+        'sanitize_callback' => 'simplekitsharing_sanitize_url_option',
+        'default'           => '',
+    ]);
+    register_setting('simplekitsharing_settings', 'simplekitsharing_share_text', [
+        'type'              => 'string',
+        'sanitize_callback' => 'sanitize_textarea_field',
+        'default'           => '',
+    ]);
+    register_setting('simplekitsharing_settings', 'simplekitsharing_share_image', [
+        'type'              => 'string',
+        'sanitize_callback' => 'simplekitsharing_sanitize_url_option',
+        'default'           => '',
+    ]);
+    register_setting('simplekitsharing_settings', 'simplekitsharing_tags', [
+        'type'              => 'string',
+        'sanitize_callback' => 'sanitize_text_field',
+        'default'           => '',
+    ]);
+    register_setting('simplekitsharing_settings', 'simplekitsharing_twitter_site', [
+        'type'              => 'string',
+        'sanitize_callback' => 'simplekitsharing_sanitize_twitter_option',
+        'default'           => '',
+    ]);
 }
 
 // ---------------------------------------------------------------------------
@@ -44,11 +89,13 @@ function simplekitsharing_page_settings() {
     ?>
     <div class="wrap">
         <h1><?php esc_html_e('Global', 'simplekitsharing'); ?></h1>
+
+        <?php settings_errors(); ?>
+
         <p><?php esc_html_e('These settings define the default social sharing meta tags for your site. If a page or post has its own sharing settings, those will override these defaults.', 'simplekitsharing'); ?></p>
 
         <form method="post" action="options.php">
             <?php settings_fields('simplekitsharing_settings'); ?>
-            <?php do_settings_sections('simplekitsharing_settings'); ?>
 
             <h2><?php esc_html_e('Sharing Defaults', 'simplekitsharing'); ?></h2>
             <table class="form-table" role="presentation">
@@ -92,7 +139,15 @@ function simplekitsharing_page_settings() {
                     <th scope="row"><label for="simplekitsharing_tags"><?php esc_html_e('Tags (for articles)', 'simplekitsharing'); ?></label></th>
                     <td>
                         <input type="text" id="simplekitsharing_tags" name="simplekitsharing_tags" value="<?php echo esc_attr($settings['tags']); ?>" class="regular-text" style="width:100%; max-width:500px;" />
-                        <p class="description"><?php esc_html_e('Comma-separated tags used in the article:tag meta property (e.g., wordpress, plugin, sharing).', 'simplekitsharing'); ?></p>
+                        <p class="description"><?php esc_html_e('Comma-separated tags written as article:tag (e.g., wordpress, plugin, sharing).', 'simplekitsharing'); ?></p>
+                    </td>
+                </tr>
+
+                <tr>
+                    <th scope="row"><label for="simplekitsharing_twitter_site"><?php esc_html_e('Twitter / X account', 'simplekitsharing'); ?></label></th>
+                    <td>
+                        <input type="text" id="simplekitsharing_twitter_site" name="simplekitsharing_twitter_site" value="<?php echo esc_attr($settings['twitter_site']); ?>" class="regular-text" placeholder="@yourhandle" />
+                        <p class="description"><?php esc_html_e('Optional handle written to twitter:site. Leave empty to omit the tag.', 'simplekitsharing'); ?></p>
                     </td>
                 </tr>
             </table>

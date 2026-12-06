@@ -3,7 +3,7 @@
  * Plugin Name: Simple Kit Forms
  * Plugin URI:  https://github.com/lucasjunqueira-var/simplekit
  * Description: Create forms and manage responses directly from your dashboard.
- * Version:     1.4.0
+ * Version:     1.4.4
  * Requires at least: 6.8
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -16,7 +16,7 @@
 
 defined('ABSPATH') or exit;
 
-define('SIMPLEKITFORMS_VERSION', '1.4.0');
+define('SIMPLEKITFORMS_VERSION', '1.4.4');
 define('SIMPLEKITFORMS_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SIMPLEKITFORMS_PLUGIN_URL', plugin_dir_url(__FILE__));
 
@@ -31,6 +31,9 @@ function simplekitforms_activate() {
     simplekitforms_ensure_form_columns();
     simplekitforms_ensure_uploads_root();
     update_option('simplekitforms_db_version', SIMPLEKITFORMS_VERSION);
+
+    // Restore the backup left by a previous deactivation, if any.
+    simplekitforms_import_from_backup_file();
 }
 
 // ---------------------------------------------------------------------------
@@ -63,6 +66,33 @@ function simplekitforms_form_extra_columns() {
         'smtp_password'   => "VARCHAR(255) NOT NULL DEFAULT ''",
         'smtp_encryption' => "VARCHAR(10) NOT NULL DEFAULT 'tls'",
     ];
+}
+
+/**
+ * Valida a definição de uma coluna antes do uso em ALTER TABLE.
+ *
+ * O tipo da coluna não pode ser passado por placeholder em $wpdb->prepare(),
+ * então apenas definições compostas por um tipo SQL conhecido e atributos
+ * simples são aceitas.
+ *
+ * @param string $definition Definição da coluna.
+ * @return bool
+ */
+function simplekitforms_is_valid_column_definition($definition) {
+    $definition = trim((string) $definition);
+
+    if ($definition === '') {
+        return false;
+    }
+
+    if (!preg_match('/^[A-Za-z0-9_(),\'\s.+-]+$/', $definition)) {
+        return false;
+    }
+
+    return (bool) preg_match(
+        '/^(TINYINT|SMALLINT|MEDIUMINT|INT|BIGINT|DECIMAL|NUMERIC|FLOAT|DOUBLE|BIT|BOOLEAN|DATE|DATETIME|TIMESTAMP|TIME|YEAR|CHAR|VARCHAR|BINARY|VARBINARY|TINYTEXT|TEXT|MEDIUMTEXT|LONGTEXT|TINYBLOB|BLOB|MEDIUMBLOB|LONGBLOB|ENUM|SET|JSON)\b/i',
+        $definition
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -100,9 +130,16 @@ function simplekitforms_ensure_form_columns() {
         if ($detected && in_array(strtolower($name), $existing, true)) {
             continue;
         }
-        // O placeholder %i é usado para o nome da tabela e da coluna; a definição
-        // da coluna ($definition) é um valor fixo interno e não pode ser parametrizada.
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange
+
+        // O tipo da coluna não pode ser parametrizado no ALTER TABLE, então a
+        // definição é validada antes de entrar na consulta.
+        if (!simplekitforms_is_valid_column_definition($definition)) {
+            continue;
+        }
+
+        // O placeholder %i é usado para o nome da tabela e da coluna; $definition
+        // é um valor fixo interno já validado acima e não pode ser parametrizado.
+        // phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter
         $wpdb->query(
             $wpdb->prepare(
                 "ALTER TABLE %i ADD COLUMN %i $definition",
@@ -110,19 +147,22 @@ function simplekitforms_ensure_form_columns() {
                 $name
             )
         );
+        // phpcs:enable
     }
 
     return true;
 }
 
 function simplekitforms_deactivate() {
-    // Export all data to JSON backup before dropping tables
-    $data    = simplekitforms_export_backup();
-    $json    = wp_json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-    $filepath = simplekitforms_backup_file_path();
-    file_put_contents($filepath, $json);
+    // Export all data to a checked JSON backup before dropping tables.
+    $data = simplekitforms_export_backup();
+    $json = wp_json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 
-    // Drop all plugin tables
+    if (false === $json || !simplekitforms_write_backup($json)) {
+        // Never drop the tables when the backup could not be persisted.
+        return;
+    }
+
     simplekitforms_drop_tables();
 }
 

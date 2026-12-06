@@ -48,7 +48,9 @@ function simplekitregistration_handle_save_evaluator() {
 
     $evaluator_id = isset($_POST['evaluator_id']) ? (int) $_POST['evaluator_id'] : 0;
     $email        = sanitize_email(wp_unslash($_POST['skr_email'] ?? ''));
-    $password     = sanitize_text_field(wp_unslash($_POST['skr_password'] ?? ''));
+    // Passwords are not sanitized: sanitize_text_field() would silently change
+    // characters such as <, > and & and the stored hash would not match.
+    $password     = isset($_POST['skr_password']) ? (string) wp_unslash($_POST['skr_password']) : '';
 
     // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized as integers below.
     $forms_raw = wp_unslash($_POST['skr_forms'] ?? []);
@@ -74,6 +76,11 @@ function simplekitregistration_handle_save_evaluator() {
 
     if ($evaluator_id <= 0 && $password === '') {
         wp_safe_redirect(add_query_arg('skr_error', 'empty_password', $base_url));
+        exit;
+    }
+
+    if ($password !== '' && strlen($password) < 8) {
+        wp_safe_redirect(add_query_arg('skr_error', 'weak_password', $base_url));
         exit;
     }
 
@@ -186,7 +193,7 @@ function simplekitregistration_page_evaluators() {
                 <tr>
                     <th scope="row"><label for="skr_password"><?php esc_html_e('Password', 'simplekitregistration'); ?> <?php echo $edit ? '' : '<span class="required">*</span>'; ?></label></th>
                     <td>
-                        <input type="password" id="skr_password" name="skr_password" value="" class="regular-text" autocomplete="new-password">
+                        <input type="password" id="skr_password" name="skr_password" value="" class="regular-text" autocomplete="new-password" minlength="8">
                         <?php if ($edit) : ?>
                             <p class="description"><?php esc_html_e('Leave blank to keep the current password.', 'simplekitregistration'); ?></p>
                         <?php endif; ?>
@@ -275,6 +282,8 @@ function simplekitregistration_evaluator_error_message($code) {
             return __('Another evaluator already uses this e-mail address.', 'simplekitregistration');
         case 'empty_password':
             return __('A password is required for a new evaluator.', 'simplekitregistration');
+        case 'weak_password':
+            return __('The password must have at least 8 characters.', 'simplekitregistration');
         case 'db_error':
             return __('The evaluator could not be saved.', 'simplekitregistration');
         default:

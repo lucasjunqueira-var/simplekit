@@ -399,8 +399,10 @@
 
         var contrastButton = panel.querySelector('[data-skacc-action="contrast"]');
         if (contrastButton) {
-            contrastButton.textContent = state.contrast ? (labels.on || 'On') : (labels.off || 'Off');
+            var contrastState = state.contrast ? (labels.on || 'On') : (labels.off || 'Off');
+            contrastButton.textContent = contrastState;
             contrastButton.setAttribute('aria-pressed', state.contrast ? 'true' : 'false');
+            contrastButton.setAttribute('aria-label', (labels.contrast || 'Contrast') + ': ' + contrastState);
         }
 
         var allContrast = document.querySelectorAll('[data-skacc-action="contrast"]');
@@ -490,11 +492,17 @@
         if (panel.hidden) {
             return;
         }
+
+        var hadFocus = panel.contains(document.activeElement);
+
         panel.hidden = true;
         toggle.setAttribute('aria-expanded', 'false');
-        if (returnFocus !== false) {
+
+        // Never leave keyboard focus inside a hidden subtree.
+        if (returnFocus !== false || hadFocus) {
             toggle.focus();
         }
+
         emit('simplekitaccessibility:panel-close');
     }
 
@@ -555,6 +563,11 @@
         if (widget.contains(event.target)) {
             return;
         }
+        // Custom triggers outside the widget must keep the panel state; the
+        // delegated action handler decides whether to toggle or adjust.
+        if (event.target.closest && event.target.closest('[data-skacc-action]')) {
+            return;
+        }
         closePanel(false);
     }, true);
 
@@ -583,7 +596,7 @@
     // Public API
     // -----------------------------------------------------------------
     window.simplekitaccessibility = {
-        version: '1.0.0',
+        version: cfg.apiVersion || '1.0.0',
         getState: getState,
         increaseFont: function () { step('font', 1); },
         decreaseFont: function () { step('font', -1); },

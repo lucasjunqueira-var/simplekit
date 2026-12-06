@@ -9,11 +9,16 @@ This plugin has a very specific function: to adjust the icon displayed in browse
 
 ## How the plugin works
 
-After activating the plugin, access the "global" page in the SK Sharing menu. Here you can configure the general sharing settings for your website.
+After activating the plugin, open **SK Sharing > Global** to configure the default icon (favicon), share text, share image, article tags and the optional Twitter/X account written to `twitter:site`.
 
 <img width="1920" height="973" alt="share01" src="https://github.com/user-attachments/assets/bff313ba-79f7-48ac-9156-a88dc7d0919f" />
 
-In addition, in your posts and pages, look for the "Simple Kit Sharing" setting. Any values ​​you enter here will override the global settings.
+Per post/page overrides are edited in the editor itself:
+
+- **Block editor:** open the **Sharing** panel in the document sidebar and use the image controls to pick the icon and the share image (the attachment ID is stored, so the front end can emit the right size).
+- **Classic editor:** use the **Simple Kit Sharing** box below the content.
+
+Any value set here overrides the global default; empty fields fall back to it.
 
 <img width="1920" height="973" alt="share02" src="https://github.com/user-attachments/assets/fb6f7205-2e89-4871-ab1a-6d99c885c283" />
 

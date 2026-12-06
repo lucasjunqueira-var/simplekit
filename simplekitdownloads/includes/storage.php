@@ -34,16 +34,37 @@ function simplekitdownloads_version_dir_url($download_id, $version_id) {
 }
 
 /**
- * Prevent directory listing by dropping an index.php file in a folder.
+ * Prevent directory listing and direct access by dropping an index.php and an
+ * .htaccess file in a folder.
+ *
+ * Uploaded files must only be served through the plugin download endpoint.
+ * Apache/LiteSpeed honour the .htaccess file; nginx needs the equivalent rule
+ * documented in readme.txt.
  */
 function simplekitdownloads_protect_dir($dir) {
     if (!is_dir($dir)) {
         return;
     }
+
     $index = trailingslashit($dir) . 'index.php';
     if (!file_exists($index)) {
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
         file_put_contents($index, "<?php\n// Silence is golden.\n");
+    }
+
+    $htaccess = trailingslashit($dir) . '.htaccess';
+    if (!file_exists($htaccess)) {
+        $rules = "# Simple Kit Downloads: files are served through the plugin endpoint only.\n"
+            . "<IfModule mod_authz_core.c>\n"
+            . "    Require all denied\n"
+            . "</IfModule>\n"
+            . "<IfModule !mod_authz_core.c>\n"
+            . "    Order allow,deny\n"
+            . "    Deny from all\n"
+            . "</IfModule>\n";
+
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+        file_put_contents($htaccess, $rules);
     }
 }
 
@@ -66,7 +87,15 @@ function simplekitdownloads_delete_dir($dir) {
 
     $root   = realpath(simplekitdownloads_uploads_root_path());
     $target = realpath($dir);
-    if (!$root || !$target || strpos($target, $root) !== 0) {
+    if (!$root || !$target) {
+        return;
+    }
+
+    $root_prefix = trailingslashit(wp_normalize_path($root));
+    $target_norm = wp_normalize_path($target);
+    if ($target_norm === wp_normalize_path($root)
+        || strpos($target_norm, $root_prefix) !== 0
+    ) {
         return;
     }
 
@@ -112,12 +141,20 @@ function simplekitdownloads_filesystem() {
 
 /**
  * Extensions that must never be accepted as a downloadable file.
+ *
+ * Two groups are blocked: server-side execution (php, cgi, sh, …) and content
+ * a browser renders on the site origin (html, svg, js, …), which would allow
+ * stored XSS through a direct uploads URL.
  */
 function simplekitdownloads_blocked_extensions() {
     return [
+        // Server-side execution and configuration.
         'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'pht', 'phps',
         'phar', 'cgi', 'pl', 'py', 'rb', 'sh', 'bash', 'htaccess', 'htpasswd',
         'ini', 'conf', 'config', 'asp', 'aspx', 'jsp', 'jspx', 'shtml', 'shtm',
+        // Browser-rendered content (same-origin XSS/phishing).
+        'html', 'htm', 'xhtml', 'xht', 'svg', 'svgz', 'xml', 'xsl', 'xslt',
+        'js', 'mjs', 'hta', 'swf',
     ];
 }
 
@@ -298,6 +335,8 @@ function simplekitdownloads_version_file_path($version) {
  * @return bool True when the file exists inside the plugin folder.
  */
 function simplekitdownloads_repair_version_file($version) {
+    static $attempted = [];
+
     if (!is_object($version) || ($version->source ?? '') !== 'upload') {
         return false;
     }
@@ -306,6 +345,13 @@ function simplekitdownloads_repair_version_file($version) {
     if ($current !== '' && is_file($current)) {
         return true;
     }
+
+    // Avoid scanning the uploads tree several times per request for the same row.
+    $cache_key = (int) ($version->id ?? 0) . '|' . (string) ($version->file_name ?? '');
+    if (isset($attempted[$cache_key])) {
+        return $attempted[$cache_key];
+    }
+    $attempted[$cache_key] = false;
 
     $filename = basename((string) ($version->file_name ?? ''));
     if ($filename === '') {
@@ -493,6 +539,18 @@ function simplekitdownloads_validate_internal_url($url) {
             return new WP_Error('skd_external_url', __('The URL must point to a file on this site (same domain).', 'simplekitdownloads'));
         }
 
+        $scheme       = isset($parts['scheme']) ? strtolower($parts['scheme']) : '';
+        $home_scheme  = isset($home['scheme']) ? strtolower($home['scheme']) : '';
+        $port         = isset($parts['port']) ? (int) $parts['port'] : null;
+        $home_port    = isset($home['port']) ? (int) $home['port'] : null;
+
+        if ($home_scheme === 'https' && $scheme !== 'https') {
+            return new WP_Error('skd_invalid_url', __('The URL must use HTTPS.', 'simplekitdownloads'));
+        }
+        if ($port !== $home_port) {
+            return new WP_Error('skd_external_url', __('The URL must point to a file on this site (same domain).', 'simplekitdownloads'));
+        }
+
         return esc_url_raw($url);
     }
 
@@ -530,22 +588,18 @@ function simplekitdownloads_stream_file($path, $filename = '') {
     $partial = false;
 
     if (isset($_SERVER['HTTP_RANGE'])) {
-        $range = sanitize_text_field(wp_unslash($_SERVER['HTTP_RANGE']));
-        if (preg_match('/^bytes=(\d*)-(\d*)$/', trim($range), $matches)) {
-            if ($matches[1] !== '') {
-                $start = (int) $matches[1];
-            }
-            if ($matches[2] !== '') {
-                $end = (int) $matches[2];
-            }
-            if ($start > $end || $start >= $size) {
-                status_header(416);
-                header('Content-Range: bytes */' . $size);
-                exit;
-            }
-            if ($end >= $size) {
-                $end = $size - 1;
-            }
+        $range  = sanitize_text_field(wp_unslash($_SERVER['HTTP_RANGE']));
+        $parsed = simplekitdownloads_parse_byte_range($range, $size);
+
+        if ($parsed === false) {
+            status_header(416);
+            header('Content-Range: bytes */' . $size);
+            exit;
+        }
+
+        if (is_array($parsed)) {
+            $start   = $parsed['start'];
+            $end     = $parsed['end'];
             $partial = true;
         }
     }
@@ -591,4 +645,48 @@ function simplekitdownloads_stream_file($path, $filename = '') {
 
     // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
     fclose($handle);
+}
+
+/**
+ * Parse an HTTP Range header.
+ *
+ * @param string $range Raw "Range" header.
+ * @param int    $size  File size in bytes.
+ * @return array{start: int, end: int}|false|null Range, false when it cannot be
+ *                                                satisfied, null when the header
+ *                                                must be ignored.
+ */
+function simplekitdownloads_parse_byte_range($range, $size) {
+    $size = (int) $size;
+
+    if (!preg_match('/^bytes=(\d*)-(\d*)$/', trim((string) $range), $matches)) {
+        return null;
+    }
+
+    if ($matches[1] === '' && $matches[2] === '') {
+        return null;
+    }
+
+    if ($matches[1] === '') {
+        // Suffix range: the last N bytes ("bytes=-500").
+        $suffix = min((int) $matches[2], $size);
+        $start  = max(0, $size - $suffix);
+        $end    = $size - 1;
+    } else {
+        $start = (int) $matches[1];
+        $end   = $matches[2] !== '' ? (int) $matches[2] : ($size - 1);
+    }
+
+    if ($start > $end || $start >= $size) {
+        return false;
+    }
+
+    if ($end >= $size) {
+        $end = $size - 1;
+    }
+
+    return [
+        'start' => $start,
+        'end'   => $end,
+    ];
 }

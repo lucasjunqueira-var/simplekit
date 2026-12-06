@@ -11,18 +11,59 @@ defined('ABSPATH') or exit;
 // A plain JSON file is also accepted on import for backwards compatibility.
 // ---------------------------------------------------------------------------
 
+/**
+ * Directory that stores the backup archives.
+ *
+ * It lives inside the plugin uploads tree, which carries the .htaccess and
+ * index.php protection written by simplekitregistration_ensure_uploads_root(),
+ * so the archives are never publicly downloadable.
+ */
+function simplekitregistration_backup_dir_path() {
+    return trailingslashit(simplekitregistration_uploads_root_path()) . 'backups';
+}
+
+/**
+ * Create the backup directory and its protection files.
+ *
+ * @return string Directory path.
+ */
+function simplekitregistration_ensure_backup_dir() {
+    simplekitregistration_ensure_uploads_root();
+
+    $dir = simplekitregistration_backup_dir_path();
+    if (!is_dir($dir)) {
+        wp_mkdir_p($dir);
+    }
+    simplekitregistration_protect_dir($dir);
+    simplekitregistration_deny_direct_access($dir);
+
+    return $dir;
+}
+
 function simplekitregistration_backup_file_path() {
-    $upload_dir = wp_upload_dir();
-    return trailingslashit($upload_dir['basedir']) . 'simplekitregistration-backup.zip';
+    return trailingslashit(simplekitregistration_backup_dir_path()) . 'simplekitregistration-backup.zip';
 }
 
 function simplekitregistration_backup_json_path() {
-    $upload_dir = wp_upload_dir();
-    return trailingslashit($upload_dir['basedir']) . 'simplekitregistration-backup.json';
+    return trailingslashit(simplekitregistration_backup_dir_path()) . 'simplekitregistration-backup.json';
 }
 
 function simplekitregistration_backup_json_name() {
     return 'simplekitregistration-backup.json';
+}
+
+/**
+ * Legacy locations (public uploads root) used before 1.4.2.
+ *
+ * @return string[]
+ */
+function simplekitregistration_legacy_backup_paths() {
+    $upload_dir = wp_upload_dir();
+
+    return [
+        trailingslashit($upload_dir['basedir']) . 'simplekitregistration-backup.zip',
+        trailingslashit($upload_dir['basedir']) . 'simplekitregistration-backup.json',
+    ];
 }
 
 // ---------------------------------------------------------------------------
@@ -54,6 +95,26 @@ function simplekitregistration_export_backup_data() {
     return $data;
 }
 
+/**
+ * Columns accepted for each table. Anything else is dropped on import.
+ *
+ * @return array<string, string[]>
+ */
+function simplekitregistration_backup_columns() {
+    return [
+        'skr_forms'      => ['id', 'title', 'code', 'thank_you_message', 'submit_text', 'fields_json', 'created_at', 'updated_at'],
+        'skr_entries'    => ['id', 'form_id', 'data_json', 'ip', 'created_at'],
+        'skr_evaluators' => ['id', 'email', 'password_hash', 'forms_json', 'created_at', 'updated_at'],
+        'skr_messages'   => ['id', 'entry_id', 'form_id', 'author_type', 'author_name', 'author_email', 'message', 'created_at'],
+    ];
+}
+
+/**
+ * Validate the backup payload before touching the database.
+ *
+ * @param mixed $data Decoded JSON payload.
+ * @return bool
+ */
 function simplekitregistration_validate_backup($data) {
     if (!is_array($data)) {
         return false;
@@ -64,9 +125,59 @@ function simplekitregistration_validate_backup($data) {
     if (!isset($data['tables']) || !is_array($data['tables'])) {
         return false;
     }
+
+    $columns = simplekitregistration_backup_columns();
+
+    foreach ($data['tables'] as $key => $rows) {
+        if (!isset($columns[$key]) || !is_array($rows)) {
+            return false;
+        }
+        if (count($rows) > 100000) {
+            return false;
+        }
+        foreach ($rows as $row) {
+            if (!is_array($row) || array_diff(array_keys($row), $columns[$key])) {
+                return false;
+            }
+        }
+    }
+
     return true;
 }
 
+/**
+ * Keep only the known columns of a table and normalize every value to a string.
+ *
+ * @param string $table_key Table key (skr_forms, skr_entries, …).
+ * @param array  $row       Raw row from the backup file.
+ * @return array
+ */
+function simplekitregistration_sanitize_backup_row($table_key, $row) {
+    $columns = simplekitregistration_backup_columns();
+
+    if (!isset($columns[$table_key]) || !is_array($row)) {
+        return [];
+    }
+
+    $clean = [];
+    foreach ($columns[$table_key] as $column) {
+        if (array_key_exists($column, $row)) {
+            $clean[$column] = is_scalar($row[$column]) ? (string) $row[$column] : '';
+        }
+    }
+
+    return $clean;
+}
+
+/**
+ * Import a backup payload inside a transaction.
+ *
+ * The current data is only replaced when every row is inserted successfully;
+ * otherwise the transaction is rolled back and the site keeps its data.
+ *
+ * @param mixed $data Decoded JSON payload.
+ * @return bool
+ */
 function simplekitregistration_import_backup($data) {
     global $wpdb;
 
@@ -81,24 +192,40 @@ function simplekitregistration_import_backup($data) {
         'skr_messages'   => simplekitregistration_messages_table(),
     ];
 
-    // Remove current data first.
-    foreach (['skr_messages', 'skr_entries', 'skr_forms', 'skr_evaluators'] as $key) {
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
-        $wpdb->query($wpdb->prepare('TRUNCATE TABLE %i', $tables[$key]));
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+    $wpdb->query('START TRANSACTION');
+
+    foreach (['skr_messages', 'skr_entries', 'skr_evaluators', 'skr_forms'] as $key) {
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+        $wpdb->query($wpdb->prepare('DELETE FROM %i', $tables[$key]));
+        if ($wpdb->last_error !== '') {
+            $wpdb->query('ROLLBACK');
+            return false;
+        }
     }
 
-    foreach ($tables as $key => $table) {
-        if (!isset($data['tables'][$key]) || !is_array($data['tables'][$key])) {
-            continue;
-        }
-        foreach ($data['tables'][$key] as $row) {
-            if (!is_array($row)) {
+    // Parents first so foreign-key-like ordering stays consistent.
+    foreach (['skr_forms', 'skr_evaluators', 'skr_entries', 'skr_messages'] as $key) {
+        $rows = isset($data['tables'][$key]) && is_array($data['tables'][$key]) ? $data['tables'][$key] : [];
+
+        foreach ($rows as $row) {
+            $clean = simplekitregistration_sanitize_backup_row($key, $row);
+            if (empty($clean)) {
                 continue;
             }
+
+            $formats = array_fill(0, count($clean), '%s');
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-            $wpdb->insert($table, $row);
+            $inserted = $wpdb->insert($tables[$key], $clean, $formats);
+
+            if ($inserted === false) {
+                $wpdb->query('ROLLBACK');
+                return false;
+            }
         }
     }
+
+    $wpdb->query('COMMIT');
 
     return true;
 }
@@ -106,7 +233,15 @@ function simplekitregistration_import_backup($data) {
 // ---------------------------------------------------------------------------
 // ZIP creation
 // ---------------------------------------------------------------------------
-function simplekitregistration_zip_add_dir($zip, $dir, $local_prefix) {
+/**
+ * Add a directory tree to a ZIP archive.
+ *
+ * @param ZipArchive $zip           Open archive.
+ * @param string     $dir           Directory to add.
+ * @param string     $local_prefix  Prefix inside the archive.
+ * @param string[]   $excluded      Real paths that must not be added.
+ */
+function simplekitregistration_zip_add_dir($zip, $dir, $local_prefix, $excluded = []) {
     $items = scandir($dir);
     if (!is_array($items)) {
         return;
@@ -118,8 +253,14 @@ function simplekitregistration_zip_add_dir($zip, $dir, $local_prefix) {
         }
         $path  = trailingslashit($dir) . $item;
         $local = $local_prefix . '/' . $item;
+
+        // Never include the backup folder inside its own archive.
+        if (!empty($excluded) && in_array(realpath($path), $excluded, true)) {
+            continue;
+        }
+
         if (is_dir($path)) {
-            simplekitregistration_zip_add_dir($zip, $path, $local);
+            simplekitregistration_zip_add_dir($zip, $path, $local, $excluded);
         } else {
             $zip->addFile($path, $local);
         }
@@ -137,6 +278,8 @@ function simplekitregistration_create_backup_zip() {
         JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE
     );
 
+    $dir = simplekitregistration_ensure_backup_dir();
+
     if (!class_exists('ZipArchive')) {
         $fallback = simplekitregistration_backup_json_path();
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
@@ -153,7 +296,12 @@ function simplekitregistration_create_backup_zip() {
 
     $root = simplekitregistration_uploads_root_path();
     if (is_dir($root)) {
-        simplekitregistration_zip_add_dir($zip, $root, 'simplekitregistration');
+        $excluded   = [];
+        $backup_dir = realpath($dir);
+        if ($backup_dir !== false) {
+            $excluded[] = $backup_dir;
+        }
+        simplekitregistration_zip_add_dir($zip, $root, 'simplekitregistration', $excluded);
     }
 
     $zip->close();
@@ -165,8 +313,14 @@ function simplekitregistration_create_backup_zip() {
 // complete upload folder of the form. Export only (no import).
 // ---------------------------------------------------------------------------
 function simplekitregistration_form_backup_file_path($code) {
-    $upload_dir = wp_upload_dir();
-    return trailingslashit($upload_dir['basedir']) . 'simplekitregistration-' . $code . '-backup.zip';
+    simplekitregistration_ensure_backup_dir();
+
+    $code = simplekitregistration_sanitize_code($code);
+    if ($code === '') {
+        $code = 'form';
+    }
+
+    return trailingslashit(simplekitregistration_backup_dir_path()) . 'simplekitregistration-' . $code . '-backup.zip';
 }
 
 /**
@@ -183,10 +337,36 @@ function simplekitregistration_form_backup_file_path($code) {
  * The row is built as a plain string so the plugin does not need direct PHP
  * filesystem or stream calls to generate the spreadsheet.
  */
+/**
+ * Neutralize a value before writing it to a spreadsheet.
+ *
+ * Excel, LibreOffice and Google Sheets execute cells that start with "=",
+ * "+", "-" or "@", so those values are prefixed with a single quote.
+ *
+ * @param mixed $value Raw cell value.
+ * @return string
+ */
+function simplekitregistration_csv_cell($value) {
+    if (is_array($value)) {
+        $value = implode(', ', array_map('strval', $value));
+    }
+
+    $value = (string) $value;
+    if ($value === '') {
+        return '';
+    }
+
+    if (in_array(substr($value, 0, 1), ['=', '+', '-', '@', "\t", "\r"], true)) {
+        $value = "'" . $value;
+    }
+
+    return $value;
+}
+
 function simplekitregistration_csv_row_line($values) {
     $cells = [];
     foreach ($values as $value) {
-        $value = (string) $value;
+        $value = simplekitregistration_csv_cell($value);
         if (strpbrk($value, ";\"\r\n") !== false) {
             $value = '"' . str_replace('"', '""', $value) . '"';
         }
@@ -308,12 +488,42 @@ function simplekitregistration_create_form_backup_zip($form_id) {
 }
 
 /**
+ * Check whether an archive entry may be extracted.
+ *
+ * Only the plugin uploads tree is accepted, traversal is rejected and
+ * executable/script-capable extensions are never restored.
+ *
+ * @param string $name Entry name inside the archive.
+ * @return bool
+ */
+function simplekitregistration_is_safe_backup_entry($name) {
+    if (!is_string($name) || $name === '' || strpos($name, '..') !== false || strpos($name, '\\') !== false) {
+        return false;
+    }
+
+    if (strpos($name, 'simplekitregistration/') !== 0) {
+        return false;
+    }
+
+    // Skip directories and executable/script-capable files.
+    if (substr($name, -1) === '/') {
+        return true;
+    }
+
+    return !simplekitregistration_has_blocked_extension($name);
+}
+
+/**
  * Import a backup file (ZIP or JSON).
  *
+ * The database payload is validated and imported before the documents are
+ * extracted, so a corrupt archive never replaces the current files.
+ *
+ * @param string $path Local file path.
  * @return bool
  */
 function simplekitregistration_import_backup_file($path) {
-    if (!file_exists($path)) {
+    if (!is_string($path) || $path === '' || !file_exists($path) || !is_readable($path)) {
         return false;
     }
 
@@ -322,7 +532,8 @@ function simplekitregistration_import_backup_file($path) {
     if ($extension === 'json') {
         // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_get_contents
         $contents = file_get_contents($path);
-        $data     = json_decode($contents, true);
+        $data     = json_decode((string) $contents, true);
+
         return simplekitregistration_import_backup($data);
     }
 
@@ -347,38 +558,30 @@ function simplekitregistration_import_backup_file($path) {
         return false;
     }
 
-    // Extract only the plugin's own uploads folder (guards against zip-slip).
-    $entries   = [];
-    $upload_dir = wp_upload_dir();
+    if (!simplekitregistration_import_backup($data)) {
+        $zip->close();
+        return false;
+    }
+
+    // Extract only validated entries of the plugin's own uploads folder.
+    $entries = [];
     for ($i = 0; $i < $zip->numFiles; $i++) {
         $name = $zip->getNameIndex($i);
-        if (is_string($name) && strpos($name, 'simplekitregistration/') === 0 && strpos($name, '..') === false) {
+        if (simplekitregistration_is_safe_backup_entry($name)) {
             $entries[] = $name;
         }
     }
+
+    $upload_dir = wp_upload_dir();
     if (!empty($entries)) {
         $zip->extractTo($upload_dir['basedir'], $entries);
     }
 
     $zip->close();
 
-    return simplekitregistration_import_backup($data);
-}
+    simplekitregistration_ensure_uploads_root();
 
-/**
- * Restore the backup generated on deactivation (runs on activation).
- */
-function simplekitregistration_restore_backup_on_activation() {
-    $zip = simplekitregistration_backup_file_path();
-    if (file_exists($zip)) {
-        simplekitregistration_import_backup_file($zip);
-        return;
-    }
-
-    $json = simplekitregistration_backup_json_path();
-    if (file_exists($json)) {
-        simplekitregistration_import_backup_file($json);
-    }
+    return true;
 }
 
 // ---------------------------------------------------------------------------
@@ -398,25 +601,44 @@ function simplekitregistration_download_backup_handler() {
     if (!file_exists($path)) {
         $path = simplekitregistration_backup_json_path();
     }
-    if (!file_exists($path)) {
+
+    simplekitregistration_stream_backup_file(
+        $path,
+        strtolower((string) pathinfo($path, PATHINFO_EXTENSION)) === 'zip' ? 'application/zip' : 'application/json'
+    );
+}
+
+/**
+ * Stream a backup file to the browser and remove it afterwards.
+ *
+ * The archive contains personal data, so no copy is left in the uploads
+ * folder after the download.
+ *
+ * @param string $path      Absolute file path.
+ * @param string $mime_type Response MIME type.
+ * @return void
+ */
+function simplekitregistration_stream_backup_file($path, $mime_type) {
+    if (!is_string($path) || $path === '' || !file_exists($path) || !is_readable($path)) {
         wp_die(esc_html__('Backup file not found. Please generate a new backup.', 'simplekitregistration'));
     }
-
-    $contents = file_get_contents($path); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_get_contents
 
     while (ob_get_level()) {
         ob_end_clean();
     }
 
-    $is_zip = strtolower((string) pathinfo($path, PATHINFO_EXTENSION)) === 'zip';
-
-    header('Content-Type: ' . ($is_zip ? 'application/zip' : 'application/json') . '; charset=utf-8');
+    nocache_headers();
+    header('Content-Type: ' . $mime_type . '; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . basename($path) . '"');
-    header('Content-Length: ' . strlen((string) $contents));
-    header('Pragma: no-cache');
-    header('Expires: 0');
-    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- raw file download, escaping would corrupt the data.
-    echo $contents;
+    header('Content-Length: ' . (string) filesize($path));
+
+    readfile($path); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile -- streaming a validated local archive.
+
+    if (strpos($path, simplekitregistration_backup_dir_path()) === 0) {
+        // phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
+        @unlink($path);
+    }
+
     exit;
 }
 
@@ -450,20 +672,7 @@ function simplekitregistration_download_form_backup_handler() {
         wp_die(esc_html__('Unable to generate the backup file. The ZIP extension may not be available on this server.', 'simplekitregistration'));
     }
 
-    $contents = file_get_contents($path); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_get_contents
-
-    while (ob_get_level()) {
-        ob_end_clean();
-    }
-
-    header('Content-Type: application/zip; charset=utf-8');
-    header('Content-Disposition: attachment; filename="' . basename($path) . '"');
-    header('Content-Length: ' . strlen((string) $contents));
-    header('Pragma: no-cache');
-    header('Expires: 0');
-    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- raw file download, escaping would corrupt the data.
-    echo $contents;
-    exit;
+    simplekitregistration_stream_backup_file($path, 'application/zip');
 }
 
 // ---------------------------------------------------------------------------
@@ -538,7 +747,6 @@ function simplekitregistration_page_backup() {
         }
     }
 
-    $path      = simplekitregistration_backup_file_path();
     $all_forms = simplekitregistration_get_all_forms();
     ?>
     <div class="wrap">
@@ -549,15 +757,7 @@ function simplekitregistration_page_backup() {
         <?php endif; ?>
 
         <h2><?php esc_html_e('Export backup', 'simplekitregistration'); ?></h2>
-        <p><?php esc_html_e('Generate a ZIP file containing all the plugin data (forms, responses, messages and evaluators) and all uploaded files. The file is saved in the WordPress uploads directory and its download starts automatically.', 'simplekitregistration'); ?></p>
-        <?php if (file_exists($path)) : ?>
-            <p class="description">
-                <?php
-                /* translators: %s: file path. */
-                echo esc_html(sprintf(__('Current backup file: %s', 'simplekitregistration'), $path));
-                ?>
-            </p>
-        <?php endif; ?>
+        <p><?php esc_html_e('Generate a ZIP file containing all the plugin data (forms, responses, messages and evaluators) and all uploaded files. The archive is stored in a protected folder and is removed from the server as soon as the download finishes.', 'simplekitregistration'); ?></p>
         <form method="post" action="">
             <?php wp_nonce_field('simplekitregistration_backup_export', '_wpnonce'); ?>
             <input type="hidden" name="skr_action" value="export_backup">
@@ -565,19 +765,14 @@ function simplekitregistration_page_backup() {
         </form>
 
         <?php if ($download_url !== '') : ?>
-            <p><a href="<?php echo esc_url($download_url); ?>" class="button" id="skr-download-backup-link"><?php esc_html_e('Download backup file', 'simplekitregistration'); ?></a></p>
-            <script type="text/javascript">
-            jQuery(document).ready(function($) {
-                window.location.href = $('#skr-download-backup-link').attr('href');
-            });
-            </script>
+            <p><a href="<?php echo esc_url($download_url); ?>" class="button" id="skr-download-backup-link" data-skr-auto-download="1"><?php esc_html_e('Download backup file', 'simplekitregistration'); ?></a></p>
         <?php endif; ?>
 
         <hr>
 
         <h2><?php esc_html_e('Import backup', 'simplekitregistration'); ?></h2>
         <p><strong><?php esc_html_e('Warning:', 'simplekitregistration'); ?></strong> <?php esc_html_e('All current plugin data will be replaced by the data from the backup file. Uploaded files are restored as well. This action cannot be undone.', 'simplekitregistration'); ?></p>
-        <form method="post" action="" enctype="multipart/form-data" onsubmit="return confirm('<?php echo esc_js(__('Are you sure? All current data will be replaced by the backup data.', 'simplekitregistration')); ?>');">
+        <form method="post" action="" enctype="multipart/form-data" data-skr-confirm="<?php echo esc_attr__('Are you sure? All current data will be replaced by the backup data.', 'simplekitregistration'); ?>">
             <?php wp_nonce_field('simplekitregistration_backup_import', '_wpnonce'); ?>
             <input type="hidden" name="skr_action" value="import_backup">
             <input type="file" name="backup_file" accept=".zip,.json" required>
@@ -608,12 +803,7 @@ function simplekitregistration_page_backup() {
             </form>
 
             <?php if ($form_download_url !== '') : ?>
-                <p><a href="<?php echo esc_url($form_download_url); ?>" class="button" id="skr-download-form-backup-link"><?php esc_html_e('Download form backup', 'simplekitregistration'); ?></a></p>
-                <script type="text/javascript">
-                jQuery(document).ready(function($) {
-                    window.location.href = $('#skr-download-form-backup-link').attr('href');
-                });
-                </script>
+                <p><a href="<?php echo esc_url($form_download_url); ?>" class="button" id="skr-download-form-backup-link" data-skr-auto-download="1"><?php esc_html_e('Download form backup', 'simplekitregistration'); ?></a></p>
             <?php endif; ?>
         <?php endif; ?>
     </div>

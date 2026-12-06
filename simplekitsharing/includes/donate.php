@@ -17,12 +17,11 @@ function simplekitsharing_page_donate() {
         </div>
 
         <div style="margin-top:30px;max-width:400px;">
-            <form action="https://www.paypal.com/donate" method="post" target="_blank">
-                <input type="hidden" name="business" value="chokito76@gmail.com" />
-                <input type="hidden" name="item_name" value="Donation to Lucas Santos Junqueira" />
+            <form action="https://www.paypal.com/donate" method="post" target="_blank" rel="noopener noreferrer">
+                <input type="hidden" name="token" value="v4gcsUlC7vfpl1Ah1hB22_b3vEKPPsimiFHbrFsqccIAUPdaYtAy_f_UkJWTT7uoeEfRfX2QRUd8sRaY" />
                 <input type="hidden" name="currency_code" value="USD" />
                 <input type="hidden" name="no_note" value="0" />
-                <input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif" border="0" name="submit" title="PayPal - The safer, easier way to pay online!" alt="<?php esc_attr_e('Donate with PayPal button', 'simplekitsharing'); ?>" />
+                <input type="image" src="https://www.paypalobjects.com/en_US/i/btn/btn_donateCC_LG.gif" name="submit" alt="<?php esc_attr_e('Donate with PayPal button', 'simplekitsharing'); ?>" />
             </form>
         </div>
 
@@ -38,6 +37,10 @@ function simplekitsharing_page_donate() {
 // ---------------------------------------------------------------------------
 add_action('admin_notices', 'simplekitsharing_donation_notice');
 function simplekitsharing_donation_notice() {
+    if (!current_user_can('manage_options')) {
+        return;
+    }
+
     // Only show on Simple Kit Sharing admin pages
     $screen = get_current_screen();
     if (!$screen || strpos($screen->id, 'simplekitsharing') === false) {
@@ -46,7 +49,8 @@ function simplekitsharing_donation_notice() {
 
     // Only show on the main page (not sub-pages)
     // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Admin page URL detection, not a state-changing action.
-    if (!isset($_GET['page']) || $_GET['page'] !== 'simplekitsharing') {
+    $page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
+    if ($page !== 'simplekitsharing') {
         return;
     }
 
@@ -58,24 +62,14 @@ function simplekitsharing_donation_notice() {
     }
 
     ?>
-    <div class="notice notice-info is-dismissible" id="simplekitsharing-donation-notice">
+    <div class="notice notice-info is-dismissible" id="simplekitsharing-donation-notice" data-nonce="<?php echo esc_attr(wp_create_nonce('simplekitsharing_dismiss_donation')); ?>">
         <p>
-            <?php esc_html_e('This is a free plugin. If you find its features useful, please consider making a donation of any amount to its creator. To do so, Please access the Donate sub menu.', 'simplekitsharing'); ?>
+            <?php esc_html_e('This is a free plugin. If you find its features useful, please consider making a donation of any amount to its creator. To do so, please open the Donate submenu.', 'simplekitsharing'); ?>
             <a href="<?php echo esc_url(admin_url('admin.php?page=simplekitsharing-donate')); ?>" class="button button-small" style="margin-left:10px;">
                 <?php esc_html_e('Donate', 'simplekitsharing'); ?>
             </a>
         </p>
     </div>
-    <script>
-    jQuery(document).ready(function($) {
-        $(document).on('click', '#simplekitsharing-donation-notice .notice-dismiss', function() {
-            $.post(ajaxurl, {
-                action: 'simplekitsharing_dismiss_donation',
-                _ajax_nonce: '<?php echo esc_js(wp_create_nonce('simplekitsharing_dismiss_donation')); ?>'
-            });
-        });
-    });
-    </script>
     <?php
 }
 

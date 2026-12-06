@@ -3,7 +3,7 @@ Contributors: lucasjunqueira
 Tags: accessibility, contrast, font size, reading
 Requires at least: 6.8
 Tested up to: 7.1
-Stable tag: 1.4.0
+Stable tag: 1.4.1
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -59,6 +59,17 @@ On those sites switch "Text size method" to "Measured per element" on the Setup 
 The default method overrides colors with a high contrast palette and never changes layout. The alternative method applies a CSS contrast filter to the page; it affects fixed and sticky elements as a side effect.
 
 == Changelog ==
+
+= 1.4.1 =
+* Accessibility: the high contrast palette now neutralizes dark wrapper backgrounds, keeping text readable on any theme.
+* Accessibility: closing the panel with a click outside returns focus to the floating button.
+* Accessibility: empty labels stored by older versions fall back to the defaults, and the accessible name now contains the visible button text (WCAG 2.5.3).
+* Fixed: custom `data-skacc-action` triggers outside the widget no longer close the panel before running their action.
+* Fixed: invalid `simplekitaccessibility_steps` and `simplekitaccessibility_baseline` filter output no longer breaks the scaling engine.
+* Changed: the JavaScript API version is exposed through `window.simplekitaccessibility.version` (1.1.0).
+
+= 1.4.0 =
+* Simple Kit plugins normalization.
 
 = 1.0.0 =
 * Initial release.

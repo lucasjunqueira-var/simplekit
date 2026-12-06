@@ -3,7 +3,7 @@ Contributors: chokito76
 Tags: pdf, pdf.js, embed, document viewer, gutenberg
 Requires at least: 6.8
 Tested up to: 7.1
-Stable tag: 1.4.0
+Stable tag: 1.4.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -51,14 +51,40 @@ protected-files solution if the document must be restricted.
 = Why are some characters missing in a PDF? =
 
 The bundled pdf.js build leaves out the optional CJK character maps (cmaps) and standard font
-fallbacks to keep the plugin small. PDFs that depend on them may show substituted glyphs. Embedding the
-fonts in the PDF avoids the issue.
+fallbacks to keep the plugin small. If you add `assets/pdfjs/cmaps/` and `assets/pdfjs/standard_fonts/`,
+the plugin detects them and passes the matching URLs to pdf.js automatically. PDFs that embed the fonts
+avoid the issue entirely.
+
+= How is pdf.js updated? =
+
+The library is bundled unmodified in `assets/pdfjs/`. To update it, copy the new `build/pdf.mjs`,
+`build/pdf.worker.mjs`, `web/pdf_viewer.mjs` and `web/pdf_viewer.css` files, update
+`SIMPLEKITPDF_PDFJS_VERSION` and the number in `VERSION.txt`, then retest the toolbar, auto-height and
+the viewer options in `assets/viewer.js` before shipping.
 
 = The block keeps showing "Loading PDF...". =
 
 pdf.js is loaded as a JavaScript module and uses a module worker. Some security plugins and strict
 Content-Security-Policy rules block module workers. Check the browser console and allow the plugin files
 to be loaded, especially assets/pdfjs/build/pdf.worker.mjs.
+
+= The console says the pdf.js module was blocked because of a disallowed MIME type ("text/plain"). =
+
+Some hosts do not map the `.mjs` extension to a JavaScript MIME type, so `assets/pdfjs/build/pdf.mjs`
+and `assets/pdfjs/build/pdf.worker.mjs` are delivered as `text/plain`. Browsers refuse to evaluate a
+module with that type and the viewer never starts.
+
+The plugin does not depend on the server MIME table: the modules are streamed by `serve-pdfjs.php`,
+which sends `Content-Type: text/javascript`. The URLs look like
+`/wp-content/plugins/simplekitpdf/serve-pdfjs.php?skpdf_asset=pdf&ver=4.10.38`.
+
+If you prefer to serve the files straight from `assets/pdfjs/`, add the MIME type to the server
+(`AddType text/javascript .mjs` on Apache/LiteSpeed, or `mimeMap` on IIS - the bundled `assets/pdfjs/.htaccess`
+and `assets/pdfjs/web.config` already do that) and then disable the handler:
+
+    add_filter( 'simplekitpdf_use_pdfjs_asset_handler', '__return_false' );
+
+Mixed caches (page cached before the update) can keep the old URLs until the page cache is purged.
 
 == Installation ==
 
@@ -67,6 +93,24 @@ to be loaded, especially assets/pdfjs/build/pdf.worker.mjs.
 3. Add the "Simple Kit PDF" block to a post or page.
 
 == Changelog ==
+
+= 1.4.2 =
+* Fixed the "module blocked because of a disallowed MIME type (text/plain)" error on hosts that do not map `.mjs` to JavaScript: the pdf.js modules are now streamed by `serve-pdfjs.php` with `Content-Type: text/javascript` instead of being requested from `assets/pdfjs/`.
+* `assets/viewer.js` imports the pdf.js bundles from the localized URLs (`pdfModuleUrl`, `pdfViewerModuleUrl`) instead of static relative paths, so the module URLs can change without touching the wrapper.
+* If the handler cannot be reached, the wrapper retries the plain `assets/pdfjs/` URLs, keeping the viewer usable on servers that already send the right MIME type.
+* New `simplekitpdf_use_pdfjs_asset_handler` filter to bypass the handler when the server already serves `.mjs` correctly; `assets/pdfjs/.htaccess` and `assets/pdfjs/web.config` cover Apache/LiteSpeed and IIS.
+* The asset handler validates a whitelist of files, rejects `.`/`..` traversal and answers `304` to `If-None-Match`, with long lived immutable caching.
+
+= 1.4.1 =
+* The block is registered from `block.json` with `apiVersion` 3, textdomain, keywords, supports and server render.
+* The frontend wrapper uses `get_block_wrapper_attributes()`, preserving `className` and anchor.
+* Editor strings are translatable (`wp_set_script_translations`) and the POT includes the block strings.
+* Styles/script are declared in the block metadata, so they load in `wp_head` even for reusable blocks and template parts.
+* Visitors without a usable PDF get an accessible fallback instead of empty output, and the viewer has a labelled region.
+* Attachment MIME and URL scheme/port/.pdf extension are validated; relative paths respect subdirectory installs.
+* The editor mounts the media picker once and warns about HTTPS/port/.pdf mismatches.
+* pdf.js receives the CMap/standard-font URLs when those folders exist, `enableXfa` is explicit, and the PDF height moved to a CSS variable.
+* `[simplekitpdf]` keeps working through the same renderer and assets.
 
 = 1.4.0 =
 * Simple Kit plugins normalization

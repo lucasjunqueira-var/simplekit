@@ -1,0 +1,42 @@
+{
+  "$schema": "https://schemas.wp.org/trunk/block.json",
+  "apiVersion": 3,
+  "name": "simplekitdownloads/download",
+  "title": "Simple Kit Download",
+  "category": "widgets",
+  "icon": "download",
+  "description": "Displays a download button and records download statistics.",
+  "keywords": ["download", "file", "button"],
+  "textdomain": "simplekitdownloads",
+  "attributes": {
+    "download_id": {
+      "type": "number",
+      "default": 0
+    },
+    "version": {
+      "type": "string",
+      "default": "current"
+    },
+    "text": {
+      "type": "string",
+      "default": ""
+    },
+    "custom_css": {
+      "type": "string",
+      "default": ""
+    }
+  },
+  "supports": {
+    "html": false,
+    "anchor": true,
+    "className": true
+  },
+  "example": {
+    "attributes": {
+      "download_id": 0
+    }
+  },
+  "editorScript": "simplekitdownloads-block",
+  "style": "simplekitdownloads-frontend",
+  "render": "file:./render.php"
+}

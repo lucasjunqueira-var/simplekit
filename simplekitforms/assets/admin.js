@@ -89,7 +89,7 @@
             html += '</label>';
             html += '<label style="display:block;margin-top:4px;">' + (strings.fileAllowedExt || 'Allowed extensions') + ': ';
             html += '<input type="text" name="sf_fields[' + idx + '][allowed_ext]" value="" class="regular-text" placeholder="pdf, jpg, png">';
-            html += '<br><span class="description">' + (strings.fileAllowedHint || 'Comma separated list. Leave empty to accept any file type.') + '</span>';
+            html += '<br><span class="description">' + (strings.fileAllowedHint || 'Comma separated list. Leave empty to use the default safe list.') + '</span>';
             html += '</label>';
         }
 
@@ -155,6 +155,10 @@
     // Inicializar sortable nas listas de opções
     // -----------------------------------------------------------------------
     function initOptionsSortable() {
+        // jQuery UI Sortable pode não estar disponível: não interromper o builder.
+        if (!$.fn.sortable) {
+            return;
+        }
         // Apenas inicializa listas que ainda não são sortable
         $('.sf-options-list').not('.ui-sortable').sortable({
             handle: '.sf-option-drag-handle',
@@ -181,12 +185,14 @@
         $(this).closest('.sf-option-row').remove();
     });
 
-    $('#sf-fields-container').sortable({
-        handle: '.sf-drag-handle',
-        placeholder: 'sf-field-row ui-sortable-placeholder',
-        tolerance: 'pointer',
-        axis: 'y',
-    });
+    if ($.fn.sortable) {
+        $('#sf-fields-container').sortable({
+            handle: '.sf-drag-handle',
+            placeholder: 'sf-field-row ui-sortable-placeholder',
+            tolerance: 'pointer',
+            axis: 'y',
+        });
+    }
 
     initFieldIndices();
     initOptionsSortable();

@@ -49,6 +49,10 @@ add_action('admin_notices', 'simplekitredirect_donation_notice');
  * @return void
  */
 function simplekitredirect_donation_notice() {
+    if (!current_user_can('manage_options')) {
+        return;
+    }
+
     $screen = get_current_screen();
 
     if (!$screen || false === strpos($screen->id, 'simplekitredirect')) {
@@ -77,16 +81,6 @@ function simplekitredirect_donation_notice() {
             </a>
         </p>
     </div>
-    <script>
-    jQuery(document).ready(function($) {
-        $(document).on('click', '#simplekitredirect-donation-notice .notice-dismiss', function() {
-            $.post(ajaxurl, {
-                action: 'simplekitredirect_dismiss_donation',
-                _ajax_nonce: '<?php echo esc_js(wp_create_nonce('simplekitredirect_dismiss_donation')); ?>'
-            });
-        });
-    });
-    </script>
     <?php
 }
 

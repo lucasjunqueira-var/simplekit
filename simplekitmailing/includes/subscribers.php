@@ -675,17 +675,25 @@ function simplekitmailing_handle_subscriber_actions() {
     $table_subscribers = $wpdb->prefix . 'sm_subscribers';
     $table_removed     = $wpdb->prefix . 'sm_removed';
 
-    // Verify nonce
-    $nonce = sanitize_text_field(wp_unslash($_POST['simplekitmailing_nonce'] ?? ''));
-    if (!wp_verify_nonce($nonce, 'simplekitmailing_subscriber_action') &&
-        !wp_verify_nonce($nonce, 'simplekitmailing_import_csv') &&
-        !wp_verify_nonce($nonce, 'simplekitmailing_add_subscriber') &&
-        !wp_verify_nonce($nonce, 'simplekitmailing_add_removed')) {
+    $action  = isset($_POST['action']) ? sanitize_text_field(wp_unslash($_POST['action'])) : '';
+    $list_id = isset($_POST['list_id']) ? absint($_POST['list_id']) : 0;
+
+    // Each action has its own nonce.
+    $nonce_actions = [
+        'remove_selected' => 'simplekitmailing_subscriber_action',
+        'import_csv'      => 'simplekitmailing_import_csv',
+        'add_subscriber'  => 'simplekitmailing_add_subscriber',
+        'add_removed'     => 'simplekitmailing_add_removed',
+    ];
+
+    if (!isset($nonce_actions[$action])) {
         return;
     }
 
-    $action = isset($_POST['action']) ? sanitize_text_field(wp_unslash($_POST['action'])) : '';
-    $list_id = isset($_POST['list_id']) ? absint($_POST['list_id']) : 0;
+    $nonce = sanitize_text_field(wp_unslash($_POST['simplekitmailing_nonce'] ?? ''));
+    if (!wp_verify_nonce($nonce, $nonce_actions[$action])) {
+        return;
+    }
 
     // Bulk remove (via POST)
     if ($action === 'remove_selected' && !empty($_POST['subscriber_ids'])) {
@@ -735,7 +743,20 @@ function simplekitmailing_handle_subscriber_actions() {
         }
 
         // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- $_FILES['tmp_name'] is an internal PHP path, not user input.
-        $tmp = isset($_FILES['csv_file']['tmp_name']) ? $_FILES['csv_file']['tmp_name'] : '';
+        $tmp       = isset($_FILES['csv_file']['tmp_name']) ? $_FILES['csv_file']['tmp_name'] : '';
+        $tmp_size  = is_string($tmp) ? filesize($tmp) : false;
+
+        if (!is_string($tmp) || $tmp === '' || !is_uploaded_file($tmp)) {
+            $args = ['page' => 'simplekitmailing', 'msg' => __('Error uploading CSV file.', 'simplekitmailing'), 'type' => 'error'];
+            if ($list_id) $args['list_id'] = $list_id;
+            simplekitmailing_redirect(add_query_arg($args, admin_url('admin.php')));
+        }
+
+        if ($tmp_size === false || $tmp_size <= 0 || $tmp_size > 5 * 1024 * 1024) {
+            $args = ['page' => 'simplekitmailing', 'msg' => __('The CSV file is empty or larger than the 5 MB limit.', 'simplekitmailing'), 'type' => 'error'];
+            if ($list_id) $args['list_id'] = $list_id;
+            simplekitmailing_redirect(add_query_arg($args, admin_url('admin.php')));
+        }
 
         // Use WP_Filesystem to read the uploaded CSV
         require_once ABSPATH . 'wp-admin/includes/file.php';
@@ -918,54 +939,56 @@ function simplekitmailing_export_csv_handler() {
         );
     }
 
-    // Write CSV to a temporary file in the uploads directory
-    $upload_dir = wp_upload_dir();
-    $filename   = 'simplekitmailing-export-' . gmdate('Y-m-d-His') . '.csv';
-    $filepath   = trailingslashit($upload_dir['basedir']) . $filename;
-
-    $handle = fopen($filepath, 'w'); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
-    if (!$handle) {
-        wp_die(esc_html__('Failed to create temporary file for CSV export.', 'simplekitmailing'));
-    }
-
-    // Write UTF-8 BOM
-    fwrite($handle, chr(0xEF) . chr(0xBB) . chr(0xBF)); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
-    // Write header row
-    fwrite($handle, simplekitmailing_csv_row(array('Email', 'Name', 'Phone', 'IP', 'Date/Time'))); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
-    // Write data rows
-    foreach ($subscribers as $s) {
-        fwrite($handle, simplekitmailing_csv_row(array($s->email, $s->name, $s->phone, $s->ip, $s->created_at))); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
-    }
-    fclose($handle); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
-
     while (ob_get_level()) {
         ob_end_clean();
     }
 
+    nocache_headers();
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="subscribers-' . gmdate('Y-m-d') . '.csv"');
-    header('Content-Length: ' . filesize($filepath));
-    header('Pragma: no-cache');
-    header('Expires: 0');
+    header('X-Content-Type-Options: nosniff');
+    header('X-Robots-Tag: noindex, nofollow', true);
 
-    readfile($filepath); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_readfile
-    wp_delete_file($filepath);
+    // Stream directly to the browser: no personal data is left in uploads.
+    $handle = fopen('php://output', 'w'); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
+    if (!$handle) {
+        wp_die(esc_html__('Failed to create the CSV export.', 'simplekitmailing'));
+    }
+
+    // UTF-8 BOM keeps Excel happy.
+    fwrite($handle, chr(0xEF) . chr(0xBB) . chr(0xBF)); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
+    fwrite($handle, simplekitmailing_csv_row(array('Email', 'Name', 'Phone', 'IP', 'Date/Time'))); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
+
+    foreach ($subscribers as $s) {
+        fwrite($handle, simplekitmailing_csv_row(array($s->email, $s->name, $s->phone, $s->ip, $s->created_at))); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fwrite
+    }
+
+    fclose($handle); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
     exit;
 }
 
 /**
- * Format a CSV row with proper quoting.
+ * Format a CSV row with proper quoting and spreadsheet-formula neutralization.
  *
  * @param array $fields Array of field values.
  * @return string A single CSV line ending with \r\n.
  */
 function simplekitmailing_csv_row($fields) {
     $escaped = array();
+
     foreach ($fields as $field) {
+        $field = (string) $field;
+
+        // Prevent CSV injection when the file is opened in a spreadsheet.
+        if ($field !== '' && preg_match('/^[=+\-@\t\r]/', $field)) {
+            $field = "'" . $field;
+        }
+
         if (strpos($field, ';') !== false || strpos($field, '"') !== false || strpos($field, "\n") !== false || strpos($field, "\r") !== false) {
             $field = '"' . str_replace('"', '""', $field) . '"';
         }
         $escaped[] = $field;
     }
+
     return implode(';', $escaped) . "\r\n";
 }

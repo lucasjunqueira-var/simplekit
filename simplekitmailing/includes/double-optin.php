@@ -184,8 +184,9 @@ function simplekitmailing_send_confirmation_email($pending_id, $list_id, $email,
     }
 
     $unsubscribe_url = add_query_arg([
-        'em'      => urlencode($email),
-        'list_id' => $list_id,
+        'em'        => urlencode($email),
+        'list_id'   => $list_id,
+        'skm_token' => simplekitmailing_unsubscribe_token($email, $list_id),
     ], $unsub_page_url);
 
     // Replace placeholders in content
@@ -228,6 +229,18 @@ function simplekitmailing_confirm_subscription($email, $code, $list_id = 0) {
 
     if (!$pending) {
         return 'invalid';
+    }
+
+    // Confirmation links older than 7 days are rejected (same window used by
+    // the pending cleanup cron).
+    if (!empty($pending->created_at)) {
+        $created = strtotime($pending->created_at);
+        $now     = strtotime(current_time('mysql'));
+        if ($created && $now && ($now - $created) > 7 * DAY_IN_SECONDS) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+            $wpdb->delete($table_pending, ['id' => $pending->id]);
+            return 'invalid';
+        }
     }
 
     // Check if email is already in the removed list

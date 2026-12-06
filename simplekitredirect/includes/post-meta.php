@@ -7,14 +7,122 @@
 
 defined('ABSPATH') or exit;
 
+// ---------------------------------------------------------------------------
+// Post meta registration (REST/entity store access for the block editor)
+// ---------------------------------------------------------------------------
+add_action('init', 'simplekitredirect_register_post_meta');
+
+function simplekitredirect_register_post_meta() {
+    foreach (simplekitredirect_post_types() as $post_type) {
+        register_post_meta($post_type, '_simplekitredirect_url', array(
+            'type'              => 'string',
+            'single'            => true,
+            'default'           => '',
+            'show_in_rest'      => true,
+            'sanitize_callback' => 'simplekitredirect_sanitize_meta_url',
+            'auth_callback'     => 'simplekitredirect_auth_meta',
+        ));
+
+        register_post_meta($post_type, '_simplekitredirect_status', array(
+            'type'              => 'string',
+            'single'            => true,
+            'default'           => '302',
+            'show_in_rest'      => true,
+            'sanitize_callback' => 'simplekitredirect_sanitize_meta_status',
+            'auth_callback'     => 'simplekitredirect_auth_meta',
+        ));
+    }
+}
+
+/**
+ * Normalize the URL submitted through REST.
+ *
+ * @param mixed $value Submitted value.
+ * @return string Empty when the value is not a valid http(s) target.
+ */
+function simplekitredirect_sanitize_meta_url($value) {
+    $url = simplekitredirect_normalize_url((string) $value);
+
+    return is_wp_error($url) ? '' : $url;
+}
+
+/**
+ * Only 301 and 302 are accepted.
+ *
+ * @param mixed $value Submitted value.
+ * @return string
+ */
+function simplekitredirect_sanitize_meta_status($value) {
+    return ((string) $value === '301') ? '301' : '302';
+}
+
+/**
+ * Only users who can edit the post may change the redirect.
+ *
+ * @param bool   $allowed  Whether the meta is allowed.
+ * @param string $meta_key Meta key.
+ * @param int    $post_id  Post ID.
+ * @return bool
+ */
+function simplekitredirect_auth_meta($allowed, $meta_key, $post_id) {
+    return current_user_can('edit_post', (int) $post_id);
+}
+
+// ---------------------------------------------------------------------------
+// Block editor sidebar script
+// ---------------------------------------------------------------------------
+add_action('enqueue_block_editor_assets', 'simplekitredirect_enqueue_editor_assets');
+
+function simplekitredirect_enqueue_editor_assets() {
+    $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+
+    if ($screen && isset($screen->post_type) && $screen->post_type !== ''
+        && !in_array($screen->post_type, simplekitredirect_post_types(), true)
+    ) {
+        return;
+    }
+
+    wp_enqueue_script(
+        'simplekitredirect-editor',
+        SIMPLEKITREDIRECT_PLUGIN_URL . 'assets/editor.js',
+        array('wp-plugins', 'wp-editor', 'wp-data', 'wp-core-data', 'wp-components', 'wp-i18n', 'wp-element'),
+        SIMPLEKITREDIRECT_VERSION,
+        true
+    );
+
+    wp_set_script_translations(
+        'simplekitredirect-editor',
+        'simplekitredirect',
+        SIMPLEKITREDIRECT_PLUGIN_DIR . 'languages'
+    );
+}
+
 add_action('add_meta_boxes', 'simplekitredirect_add_meta_box');
 
 /**
  * Register the meta box on every supported post type.
  *
+ * The block editor uses the document sidebar instead, so the classic meta box
+ * is only kept for the classic editor.
+ *
  * @return void
  */
 function simplekitredirect_add_meta_box() {
+    $screen = function_exists('get_current_screen') ? get_current_screen() : null;
+    $is_block_editor = false;
+
+    if ($screen) {
+        if (method_exists($screen, 'is_block_editor')) {
+            $is_block_editor = (bool) $screen->is_block_editor();
+        } elseif (isset($screen->is_block_editor)) {
+            $is_block_editor = (bool) $screen->is_block_editor;
+        }
+    }
+
+    if ($is_block_editor) {
+        return;
+    }
+
     foreach (simplekitredirect_post_types() as $post_type) {
         add_meta_box(
             'simplekitredirect_meta_box',

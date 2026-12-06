@@ -5,41 +5,77 @@ defined('ABSPATH') or exit;
 // Client IP helper
 // ---------------------------------------------------------------------------
 function simplekitregistration_get_client_ip() {
-    if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
-        return sanitize_text_field(wp_unslash($_SERVER['HTTP_CLIENT_IP']));
-    } elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized per part below.
-        $parts = explode(',', wp_unslash($_SERVER['HTTP_X_FORWARDED_FOR']));
-        return sanitize_text_field(trim($parts[0]));
+    $remote = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
+
+    /**
+     * Trusted proxy addresses.
+     *
+     * HTTP_CLIENT_IP and HTTP_X_FORWARDED_FOR are client-controlled: they are
+     * only honoured when the direct connection comes from a declared proxy,
+     * otherwise an attacker could bypass the login throttle and forge the IP
+     * stored with each response.
+     *
+     * @param string[] $proxies Proxy IP addresses.
+     */
+    $proxies    = (array) apply_filters('simplekitregistration_trusted_proxies', []);
+    $is_trusted = false;
+
+    foreach ($proxies as $proxy) {
+        $proxy = trim((string) $proxy);
+        if ($proxy !== '' && $proxy === $remote) {
+            $is_trusted = true;
+            break;
+        }
     }
-    return sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'] ?? ''));
+
+    if ($is_trusted) {
+        if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
+            $candidate = sanitize_text_field(wp_unslash($_SERVER['HTTP_CLIENT_IP']));
+            if (filter_var($candidate, FILTER_VALIDATE_IP)) {
+                return $candidate;
+            }
+        }
+
+        if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized per part below.
+            $parts     = explode(',', (string) wp_unslash($_SERVER['HTTP_X_FORWARDED_FOR']));
+            $candidate = sanitize_text_field(trim($parts[0]));
+            if (filter_var($candidate, FILTER_VALIDATE_IP)) {
+                return $candidate;
+            }
+        }
+    }
+
+    return filter_var($remote, FILTER_VALIDATE_IP) ? $remote : '';
 }
 
 // ---------------------------------------------------------------------------
 // Field type labels (used by the builder and the help page)
 // ---------------------------------------------------------------------------
 function simplekitregistration_get_field_type_label($type, $subtype = '') {
+    $text = __('Text', 'simplekitregistration');
+
     if ($type === 'text' && !empty($subtype)) {
         $labels = [
-            'text'     => 'Text',
-            'email'    => 'E-mail',
-            'password' => 'Password',
-            'url'      => 'URL',
-            'number'   => 'Number',
-            'tel'      => 'Phone',
+            'text'     => $text,
+            'email'    => __('E-mail', 'simplekitregistration'),
+            'password' => __('Password', 'simplekitregistration'),
+            'url'      => __('URL', 'simplekitregistration'),
+            'number'   => __('Number', 'simplekitregistration'),
+            'tel'      => __('Phone', 'simplekitregistration'),
         ];
-        return $labels[$subtype] ?? 'Text';
+        return $labels[$subtype] ?? $text;
     }
 
     $labels = [
-        'text'       => 'Text',
-        'textarea'   => 'Textarea',
-        'checkboxes' => 'Checkboxes',
-        'radio'      => 'Radio buttons',
-        'select'     => 'Dropdown',
-        'file'       => 'File',
+        'text'       => $text,
+        'textarea'   => __('Textarea', 'simplekitregistration'),
+        'checkboxes' => __('Checkboxes', 'simplekitregistration'),
+        'radio'      => __('Radio buttons', 'simplekitregistration'),
+        'select'     => __('Dropdown', 'simplekitregistration'),
+        'file'       => __('File', 'simplekitregistration'),
     ];
-    return $labels[$type] ?? 'Text';
+    return $labels[$type] ?? $text;
 }
 
 // ---------------------------------------------------------------------------

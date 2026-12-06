@@ -18,18 +18,43 @@ function simplekitforms_register_rest_submit() {
                 'validate_callback' => function($param) { return is_numeric($param) && (int) $param > 0; },
                 'sanitize_callback' => 'absint',
             ],
+            // The nonce is verified inside the callback instead of a
+            // validate_callback: WordPress turns a failing validate_callback
+            // into the opaque "Invalid parameter(s): nonce" response, which
+            // leaves visitors on cached/expired pages with no way to recover.
             'nonce' => [
-                'required'          => true,
-                'type'              => 'string',
-                'validate_callback' => function($param) {
-                    return wp_verify_nonce($param, 'simplekitforms_submit_nonce');
-                },
+                'required' => true,
             ],
         ],
     ]);
+
+    // Fresh submission nonce, used by the frontend to recover from a stale
+    // nonce (expired page, cached page or a page rendered in another session).
+    register_rest_route('simplekitforms/v1', '/nonce', [
+        'methods'             => ['GET', 'POST'],
+        'callback'            => 'simplekitforms_rest_nonce',
+        'permission_callback' => '__return_true',
+    ]);
+}
+
+function simplekitforms_rest_nonce() {
+    return new WP_REST_Response([
+        'success' => true,
+        'nonce'   => wp_create_nonce('simplekitforms_submit_nonce'),
+    ], 200);
 }
 
 function simplekitforms_rest_submit($request) {
+    $nonce = $request->get_param('nonce');
+
+    if (!is_string($nonce) || '' === $nonce || !wp_verify_nonce($nonce, 'simplekitforms_submit_nonce')) {
+        return new WP_Error(
+            'simplekitforms_invalid_nonce',
+            __('Your session expired. Reload the page and send the form again.', 'simplekitforms'),
+            ['status' => 403]
+        );
+    }
+
     $form_id = (int) $request->get_param('form_id');
     $form    = simplekitforms_get_form($form_id);
 
@@ -143,6 +168,20 @@ function simplekitforms_rest_submit($request) {
                 break;
         }
 
+        if ($required && $type === 'checkboxes') {
+            $non_empty = [];
+            foreach ((array) $value as $checkbox_value) {
+                if (trim((string) $checkbox_value) !== '') {
+                    $non_empty[] = $checkbox_value;
+                }
+            }
+            if (empty($non_empty)) {
+                $errors[] = sprintf('The field "%s" is required.', $label);
+                continue;
+            }
+            $value = $non_empty;
+        }
+
         $data[$name] = $value;
     }
 
@@ -216,7 +255,8 @@ function simplekitforms_rest_submit($request) {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $wpdb->update($table, ['data_json' => wp_json_encode($data, JSON_UNESCAPED_UNICODE)], ['id' => $entry_id], ['%s'], ['%d']);
 
-        simplekitforms_send_form_notification($form, $data, $fields);
+        // Keep the outcome so a failed notification is visible in the dashboard.
+        simplekitforms_record_notification_status($form_id, simplekitforms_send_form_notification($form, $data, $fields));
 
         return new WP_REST_Response([
             'success' => true,
@@ -342,6 +382,20 @@ function simplekitforms_ajax_submit() {
                 break;
         }
 
+        if ($required && $type === 'checkboxes') {
+            $non_empty = [];
+            foreach ((array) $value as $checkbox_value) {
+                if (trim((string) $checkbox_value) !== '') {
+                    $non_empty[] = $checkbox_value;
+                }
+            }
+            if (empty($non_empty)) {
+                $errors[] = sprintf('The field "%s" is required.', $label);
+                continue;
+            }
+            $value = $non_empty;
+        }
+
         $data[$name] = $value;
     }
 
@@ -417,7 +471,8 @@ function simplekitforms_ajax_submit() {
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
         $wpdb->update($table, ['data_json' => wp_json_encode($data, JSON_UNESCAPED_UNICODE)], ['id' => $entry_id], ['%s'], ['%d']);
 
-        simplekitforms_send_form_notification($form, $data, $fields);
+        // Keep the outcome so a failed notification is visible in the dashboard.
+        simplekitforms_record_notification_status($form_id, simplekitforms_send_form_notification($form, $data, $fields));
 
         wp_send_json_success([
             'message' => !empty($form->thank_you_message)
@@ -437,15 +492,19 @@ function simplekitforms_ajax_submit() {
  * the form. If the form contains one or more e-mail fields, the first one
  * is used as the "Reply-To" address of the message.
  *
- * @param object $form   Form row from the database.
- * @param array  $data   Sanitized submitted data (name => value).
- * @param array  $fields Form field definitions.
- * @return bool True when the e-mail was handed off to wp_mail(), false otherwise.
+ * @param object $form    Form row from the database.
+ * @param array  $data    Sanitized submitted data (name => value).
+ * @param array  $fields  Form field definitions.
+ * @param bool   $is_test Whether this is a test message sent from the dashboard.
+ * @return true|WP_Error True when the mail server accepted the message.
  */
-function simplekitforms_send_form_notification($form, $data, $fields) {
+function simplekitforms_send_form_notification($form, $data, $fields, $is_test = false) {
     $recipient = isset($form->notify_email) ? sanitize_email($form->notify_email) : '';
     if (empty($recipient) || !is_email($recipient)) {
-        return false;
+        return new WP_Error(
+            'simplekitforms_notify_no_recipient',
+            __('No valid notification e-mail is configured for this form.', 'simplekitforms')
+        );
     }
 
     // First e-mail field becomes the Reply-To address.
@@ -465,6 +524,9 @@ function simplekitforms_send_form_notification($form, $data, $fields) {
 
     /* translators: %s: form title. */
     $subject = sprintf(__('New response: %s', 'simplekitforms'), $form->title);
+    if ($is_test) {
+        $subject = '[TEST] ' . $subject;
+    }
 
     // --- Build the field rows (label => value) ---
     $rows = [];
@@ -515,7 +577,7 @@ function simplekitforms_send_form_notification($form, $data, $fields) {
         'host'       => isset($form->smtp_host) ? trim((string) $form->smtp_host) : '',
         'port'       => (isset($form->smtp_port) && $form->smtp_port !== '') ? $form->smtp_port : '587',
         'username'   => isset($form->smtp_username) ? (string) $form->smtp_username : '',
-        'password'   => isset($form->smtp_password) ? (string) $form->smtp_password : '',
+        'password'   => isset($form->smtp_password) ? simplekitforms_decrypt_value((string) $form->smtp_password) : '',
         'encryption' => isset($form->smtp_encryption) ? (string) $form->smtp_encryption : 'tls',
     ];
 
@@ -525,7 +587,29 @@ function simplekitforms_send_form_notification($form, $data, $fields) {
         if (!empty($reply_to)) {
             $headers[] = 'Reply-To: ' . $reply_to;
         }
-        return wp_mail($recipient, $subject, $html, $headers);
+
+        // wp_mail() only returns a boolean; capture the underlying error so the
+        // administrator can see why the notification was not delivered.
+        $mail_error = '';
+        $capture    = function ($error) use (&$mail_error) {
+            if (is_wp_error($error)) {
+                $mail_error = $error->get_error_message();
+            }
+        };
+        add_action('wp_mail_failed', $capture);
+        $sent = wp_mail($recipient, $subject, $html, $headers);
+        remove_action('wp_mail_failed', $capture);
+
+        if (!$sent) {
+            return new WP_Error(
+                'simplekitforms_notify_failed',
+                $mail_error !== ''
+                    ? $mail_error
+                    : __('WordPress could not hand the message over to the mail server. Check the site mail configuration or configure SMTP for this form.', 'simplekitforms')
+            );
+        }
+
+        return true;
     }
 
     // --- Send via PHPMailer using the form's SMTP settings ---
@@ -537,17 +621,33 @@ function simplekitforms_send_form_notification($form, $data, $fields) {
 
     try {
         $mail->isSMTP();
-        $mail->Host     = $smtp['host'];
-        $mail->Port     = (int) $smtp['port'];
-        $mail->SMTPAuth = true;
-        $mail->Username = $smtp['username'];
-        $mail->Password = $smtp['password'];
-        $mail->CharSet  = 'UTF-8';
+        $mail->Host    = $smtp['host'];
+        $mail->Port    = (int) $smtp['port'];
+        $mail->Timeout = 20;
+        $mail->CharSet = 'UTF-8';
+
+        // Authentication is only attempted when a username is configured.
+        $mail->SMTPAuth = ($smtp['username'] !== '');
+
+        if ($mail->SMTPAuth) {
+            if ($smtp['password'] === '') {
+                return new WP_Error(
+                    'simplekitforms_notify_no_password',
+                    __('The SMTP password is empty. Save the SMTP password again in the form settings.', 'simplekitforms')
+                );
+            }
+
+            $mail->Username = $smtp['username'];
+            $mail->Password = $smtp['password'];
+        }
 
         if ($smtp['encryption'] === 'ssl') {
             $mail->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_SMTPS;
         } elseif ($smtp['encryption'] === 'tls') {
             $mail->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+        } else {
+            // Encryption explicitly disabled: never upgrade to TLS implicitly.
+            $mail->SMTPAutoTLS = false;
         }
 
         // Sender: SMTP username when it is a valid address, otherwise the site admin e-mail.
@@ -569,23 +669,76 @@ function simplekitforms_send_form_notification($form, $data, $fields) {
         $mail->AltBody = $text;
 
         $mail->send();
+
         return true;
     } catch (PHPMailer\PHPMailer\Exception $e) {
-        return 'SMTP error: ' . $mail->ErrorInfo;
+        return new WP_Error(
+            'simplekitforms_notify_smtp',
+            $mail->ErrorInfo !== '' ? $mail->ErrorInfo : $e->getMessage()
+        );
+    } catch (Exception $e) {
+        return new WP_Error('simplekitforms_notify_smtp', $e->getMessage());
     }
+}
+
+/**
+ * Option name that stores the outcome of the last notification for a form.
+ *
+ * @param int $form_id Form ID.
+ * @return string
+ */
+function simplekitforms_notification_status_option($form_id) {
+    return 'simplekitforms_notify_status_' . (int) $form_id;
+}
+
+/**
+ * Stores the outcome of the last notification attempt so it can be shown in
+ * the dashboard (a failed notification used to be completely silent).
+ *
+ * @param int           $form_id Form ID.
+ * @param true|WP_Error $result  Result returned by simplekitforms_send_form_notification().
+ * @return array
+ */
+function simplekitforms_record_notification_status($form_id, $result) {
+    $status = [
+        'time'    => time(),
+        'success' => !is_wp_error($result),
+        'message' => is_wp_error($result) ? $result->get_error_message() : '',
+    ];
+
+    update_option(simplekitforms_notification_status_option($form_id), $status, false);
+
+    return $status;
+}
+
+/**
+ * Returns the last notification outcome for a form.
+ *
+ * @param int $form_id Form ID.
+ * @return array Empty array when no attempt was recorded yet.
+ */
+function simplekitforms_get_notification_status($form_id) {
+    $status = get_option(simplekitforms_notification_status_option($form_id), []);
+
+    return is_array($status) ? $status : [];
 }
 
 // ---------------------------------------------------------------------------
 // Obter IP do cliente
 // ---------------------------------------------------------------------------
 function simplekitforms_get_client_ip() {
-    if (!empty($_SERVER['HTTP_CLIENT_IP'])) {
-        return sanitize_text_field(wp_unslash($_SERVER['HTTP_CLIENT_IP']));
-    } elseif (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
-        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized per part below.
-        $parts = explode(',', wp_unslash($_SERVER['HTTP_X_FORWARDED_FOR']));
-        return sanitize_text_field($parts[0]);
-    } else {
-        return sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'] ?? ''));
+    $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
+
+    // Proxy headers are only trusted when the site explicitly opts in.
+    if (apply_filters('simplekitforms_trust_proxy_headers', false)) {
+        if (!empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+            // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized per part below.
+            $parts = explode(',', sanitize_text_field(wp_unslash($_SERVER['HTTP_X_FORWARDED_FOR'])));
+            $ip = trim((string) $parts[0]);
+        } elseif (!empty($_SERVER['HTTP_CLIENT_IP'])) {
+            $ip = sanitize_text_field(wp_unslash($_SERVER['HTTP_CLIENT_IP']));
+        }
     }
+
+    return filter_var($ip, FILTER_VALIDATE_IP) ? $ip : '';
 }

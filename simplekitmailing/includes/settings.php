@@ -25,7 +25,7 @@ function simplekitmailing_get_smtp_settings($list_id = 0) {
         'host'       => simplekitmailing_get_list_setting($list_id, 'smtp_host', 'simplekitmailing_smtp_host', ''),
         'port'       => simplekitmailing_get_list_setting($list_id, 'smtp_port', 'simplekitmailing_smtp_port', '587'),
         'username'   => simplekitmailing_get_list_setting($list_id, 'smtp_username', 'simplekitmailing_smtp_username', ''),
-        'password'   => simplekitmailing_get_list_setting($list_id, 'smtp_password', 'simplekitmailing_smtp_password', ''),
+        'password'   => simplekitmailing_decrypt_value(simplekitmailing_get_list_setting($list_id, 'smtp_password', 'simplekitmailing_smtp_password', '')),
         'encryption' => simplekitmailing_get_list_setting($list_id, 'smtp_encryption', 'simplekitmailing_smtp_encryption', 'tls'),
     ];
 }
@@ -405,12 +405,25 @@ function simplekitmailing_page_settings() {
                 // Get existing settings to merge with
                 $current = simplekitmailing_get_list_settings($list_id);
 
+                // Passwords must be stored exactly as typed: sanitize_text_field()
+                // collapses repeated spaces and strips characters such as "<" and ">".
+                $sm_new_password = (isset($_POST['smtp_password']) && is_string($_POST['smtp_password']))
+                    ? (string) wp_unslash($_POST['smtp_password'])
+                    : '';
+
+                // A blank field keeps the stored value. That value is already
+                // encrypted, so it must not be encrypted a second time (which
+                // would make the password undecryptable and SMTP auth fail).
+                $sm_new_password = ($sm_new_password !== '')
+                    ? simplekitmailing_encrypt_value($sm_new_password)
+                    : (string) ($current['smtp_password'] ?? '');
+
                 // Build settings from POST
                 $data = array(
                     'smtp_host'           => sanitize_text_field(wp_unslash($_POST['smtp_host'] ?? '')),
                     'smtp_port'           => sanitize_text_field(wp_unslash($_POST['smtp_port'] ?? '587')),
                     'smtp_username'       => sanitize_text_field(wp_unslash($_POST['smtp_username'] ?? '')),
-                    'smtp_password'       => sanitize_text_field(wp_unslash($_POST['smtp_password'] ?? '')),
+                    'smtp_password'       => $sm_new_password,
                     'smtp_encryption'     => in_array(wp_unslash($_POST['smtp_encryption'] ?? ''), array('tls', 'ssl', 'none')) ? sanitize_text_field(wp_unslash($_POST['smtp_encryption'])) : 'tls',
                     'sender_name'         => sanitize_text_field(wp_unslash($_POST['sender_name'] ?? '')),
                     'sender_email'        => sanitize_email(wp_unslash($_POST['sender_email'] ?? '')),
@@ -454,7 +467,11 @@ function simplekitmailing_page_settings() {
                     'confirm_email_content' => wp_kses_post(wp_unslash($_POST['confirm_email_content'] ?? '')),
                     'protection'          => in_array(wp_unslash($_POST['protection'] ?? ''), array('none', 'recaptcha')) ? sanitize_text_field(wp_unslash($_POST['protection'])) : 'none',
                     'recaptcha_site_key'  => sanitize_text_field(wp_unslash($_POST['recaptcha_site_key'] ?? '')),
-                    'recaptcha_secret_key' => sanitize_text_field(wp_unslash($_POST['recaptcha_secret_key'] ?? '')),
+                    'recaptcha_secret_key' => simplekitmailing_encrypt_value(
+                        (isset($_POST['recaptcha_secret_key']) && sanitize_text_field(wp_unslash($_POST['recaptcha_secret_key'])) !== '')
+                            ? sanitize_text_field(wp_unslash($_POST['recaptcha_secret_key']))
+                            : (string) ($current['recaptcha_secret_key'] ?? '')
+                    ),
                 );
 
                 // Merge new data over existing settings (preserves keys not in POST)
@@ -552,8 +569,8 @@ function simplekitmailing_page_settings() {
                     <tr>
                         <th scope="row"><label for="smtp_password"><?php esc_html_e('SMTP password', 'simplekitmailing'); ?></label></th>
                         <td>
-                            <input type="password" id="smtp_password" name="smtp_password" value="<?php echo esc_attr($v('smtp_password', 'simplekitmailing_smtp_password', '')); ?>" class="regular-text" />
-                            <p class="description"><?php esc_html_e('Leave blank to keep the current password.', 'simplekitmailing'); ?></p>
+                            <input type="password" id="smtp_password" name="smtp_password" value="" autocomplete="new-password" class="regular-text" />
+                            <p class="description"><?php esc_html_e('Leave blank to keep the current password. Stored values are encrypted.', 'simplekitmailing'); ?></p>
                         </td>
                     </tr>
                     <tr>
@@ -838,7 +855,10 @@ function simplekitmailing_page_settings() {
                         </tr>
                         <tr>
                             <th scope="row"><label for="recaptcha_secret_key"><?php esc_html_e('Secret key', 'simplekitmailing'); ?></label></th>
-                            <td><input type="password" id="recaptcha_secret_key" name="recaptcha_secret_key" value="<?php echo esc_attr($v('recaptcha_secret_key', 'simplekitmailing_recaptcha_secret_key', '')); ?>" class="regular-text" /></td>
+                            <td>
+                                <input type="password" id="recaptcha_secret_key" name="recaptcha_secret_key" value="" autocomplete="new-password" class="regular-text" />
+                                <p class="description"><?php esc_html_e('Leave blank to keep the current secret. Stored values are encrypted.', 'simplekitmailing'); ?></p>
+                            </td>
                         </tr>
                     </table>
                 </div>

@@ -3,7 +3,7 @@ Contributors: lucasjunqueira
 Tags: forms, registration, upload, evaluators, submissions
 Requires at least: 6.8
 Tested up to: 7.1
-Stable tag: 1.4.0
+Stable tag: 1.4.2
 Requires PHP: 7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -53,7 +53,38 @@ Under the WordPress uploads directory, following the layout `uploads/simplekitre
 
 No. Evaluators are managed by the plugin and log in through the restricted page.
 
+== Upgrade Notice ==
+
+= 1.4.1 =
+Block editor improvements: both blocks now use `block.json` metadata, block supports and translatable strings. Existing content keeps working; re-save a page only if you want the new alignment/spacing options.
+
 == Changelog ==
+
+= 1.4.2 =
+* Deactivating the plugin no longer deletes anything: the tables and the uploaded files stay untouched. Data is only removed by the uninstall routine, and the backup restore on activation was removed so a reactivation can never replace current data.
+* Added `uninstall.php`: removes the tables, options, transients, the donation dismissal meta, the private uploads folder and every backup archive, including the legacy files stored in the public uploads root.
+* Backup archives now live in `uploads/simplekitregistration/backups` (protected by the existing `.htaccess`/`index.php`), are never listed with their absolute path and are deleted right after the download.
+* Backup import validates the payload (namespace, allowed tables and columns, row cap) and runs inside a transaction; a corrupt archive rolls back and leaves the current data intact. Uploaded files are extracted only after a successful import and never include executable/script extensions.
+* CSV exports neutralize cells that start with `=`, `+`, `-` or `@` (formula injection).
+* File uploads always reject executable and script extensions (`php`, `phtml`, `phar`, `svg`, `html`, `js`, …), even when the field accepts any type.
+* Client IP no longer trusts client-supplied `HTTP_CLIENT_IP`/`X-Forwarded-For` unless the request comes from a proxy declared through the new `simplekitregistration_trusted_proxies` filter.
+* New privacy integration: suggested policy text, personal data exporter and eraser for responses, messages and files.
+* Public submissions are throttled per IP/form (filterable through `simplekitregistration_submission_interval`) and integrations can reject a submission through the new `simplekitregistration_validate_submission` filter.
+* Evaluator passwords are stored and checked verbatim (no more `sanitize_text_field()` mangling) and must have at least 8 characters.
+* Responses page JavaScript moved to `assets/admin.js`; backup downloads and the donation dismissal no longer print inline scripts. The admin menu and the field type labels are now translatable.
+* Bulk deletion removes messages and rows in batches instead of one response at a time.
+
+= 1.4.1 =
+* Blocks now use metadata registration (`blocks/form/block.json` and `blocks/access/block.json`) with `apiVersion: 3`, a `render.php` file, block `supports` (alignment, spacing, custom class, anchor) and block wrapper attributes, so alignment and the "Additional CSS class" field finally apply.
+* Block editor strings and block titles/descriptions are translatable: the plugin text domain is loaded on `init`, the block script uses `wp_set_script_translations()` and the editor strings are wrapped in `__()`.
+* Front-end CSS and JS are enqueued through the block metadata (`style`/`viewScript`) instead of on every page load; the shortcode enqueues the same handles itself.
+* The editor form list is localized only on block editor requests, no longer double-escapes titles and no longer exposes unused REST/AJAX data.
+* The form block can also be selected by form code (fallback used when no form is picked) and warns when the selected form no longer exists.
+* The access block gains an optional heading, an editor preview and an `example` preview in the inserter.
+* Block editor preview styles moved to `assets/editor.css`.
+
+= 1.4.0 =
+* Maintenance release (version bump). No user-facing changes were documented for this build.
 
 = 1.3.2 =
 * File handling now uses the WordPress APIs: uploads are stored with `wp_handle_upload()` (redirecting the destination through the `upload_dir` filter) instead of a direct `move_uploaded_file()` call, and the form backup CSV is built as a plain string instead of using stream functions.

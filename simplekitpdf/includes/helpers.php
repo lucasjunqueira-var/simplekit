@@ -71,13 +71,23 @@ function simplekitpdf_resolve_url($url) {
             return $url;
         }
 
-        $origin = simplekitpdf_get_site_origin();
-        if ($origin === '') {
-            return '';
+        if (strpos($url, '/') === 0) {
+            $origin = simplekitpdf_get_site_origin();
+            if ($origin === '') {
+                return '';
+            }
+            // A root relative path always points to the domain root, even when
+            // WordPress is installed in a subdirectory.
+            $url = $origin . '/' . ltrim($url, '/');
+        } else {
+            // A plain relative path is resolved against the WordPress home URL,
+            // so subdirectory installations keep working.
+            $home = home_url('/');
+            if (!is_string($home) || $home === '') {
+                return '';
+            }
+            $url = trailingslashit($home) . ltrim($url, '/');
         }
-        // A root relative path always points to the domain root, even when
-        // WordPress is installed in a subdirectory.
-        $url = $origin . '/' . ltrim($url, '/');
     }
 
     return $url;
@@ -110,7 +120,36 @@ function simplekitpdf_is_allowed_pdf_url($url) {
         return false;
     }
 
-    return simplekitpdf_normalize_host($parts['host']) === $site_host;
+    if (simplekitpdf_normalize_host($parts['host']) !== $site_host) {
+        return false;
+    }
+
+    // Scheme and port must match the site to avoid mixed content and
+    // unexpected origins on the same host.
+    $home       = wp_parse_url(home_url('/'));
+    $home_scheme = is_array($home) && !empty($home['scheme']) ? strtolower((string) $home['scheme']) : '';
+    $home_port   = is_array($home) && isset($home['port']) ? (int) $home['port'] : null;
+    $file_port   = isset($parts['port']) ? (int) $parts['port'] : null;
+
+    if ($home_scheme === 'https' && $scheme !== 'https') {
+        return false;
+    }
+    if ($file_port !== $home_port) {
+        return false;
+    }
+
+    // Only PDF files are allowed unless a site explicitly opts out.
+    $extension = strtolower((string) pathinfo((string) $parts['path'], PATHINFO_EXTENSION));
+    if ($extension !== 'pdf') {
+        /**
+         * Filter whether a same-site URL without a .pdf extension may be embedded.
+         *
+         * @param bool $allow Default false.
+         */
+        return (bool) apply_filters('simplekitpdf_allow_non_pdf_url', false);
+    }
+
+    return true;
 }
 
 /**
@@ -204,13 +243,17 @@ function simplekitpdf_get_pdf_source($attributes) {
     $name = '';
 
     if ($attributes['source'] === 'media' && $attributes['attachment_id'] > 0) {
-        $attachment_url = wp_get_attachment_url($attributes['attachment_id']);
-        if ($attachment_url) {
-            $url = simplekitpdf_sanitize_pdf_url($attachment_url);
-        }
-        $file = get_attached_file($attributes['attachment_id']);
-        if ($file) {
-            $name = wp_basename($file);
+        $mime = get_post_mime_type($attributes['attachment_id']);
+
+        if ($mime === 'application/pdf') {
+            $attachment_url = wp_get_attachment_url($attributes['attachment_id']);
+            if ($attachment_url) {
+                $url = simplekitpdf_sanitize_pdf_url($attachment_url);
+            }
+            $file = get_attached_file($attributes['attachment_id']);
+            if ($file) {
+                $name = wp_basename($file);
+            }
         }
     }
 

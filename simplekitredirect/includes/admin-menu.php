@@ -54,7 +54,7 @@ add_action('admin_enqueue_scripts', 'simplekitredirect_admin_assets');
  * @return void
  */
 function simplekitredirect_admin_assets($hook) {
-    $is_plugin_page = (false !== strpos($hook, 'simplekitredirect'));
+    $is_plugin_page = (bool) preg_match('/(?:^|_)page_simplekitredirect(?:-donate)?$/', (string) $hook);
     $is_post_edit   = in_array($hook, array('post.php', 'post-new.php'), true);
 
     if (!$is_plugin_page && !$is_post_edit) {
@@ -67,4 +67,17 @@ function simplekitredirect_admin_assets($hook) {
         array(),
         SIMPLEKITREDIRECT_VERSION
     );
+
+    wp_enqueue_script(
+        'simplekitredirect-admin',
+        SIMPLEKITREDIRECT_PLUGIN_URL . 'assets/admin.js',
+        array('jquery'),
+        SIMPLEKITREDIRECT_VERSION,
+        true
+    );
+
+    wp_localize_script('simplekitredirect-admin', 'simplekitredirectAdmin', array(
+        'ajaxUrl' => admin_url('admin-ajax.php'),
+        'nonce'   => wp_create_nonce('simplekitredirect_dismiss_donation'),
+    ));
 }

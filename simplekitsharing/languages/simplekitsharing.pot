@@ -1,254 +1,206 @@
-# Simple Kit Sharing - Translation Template
-# Copyright (C) 2025 Simple Kit Sharing
-# This file is distributed under the same license as the Simple Kit Sharing plugin.
+# Copyright (C) 2026 Lucas Junqueira
+# This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Simple Kit Sharing 1.0.0\n"
+"Project-Id-Version: Simple Kit Sharing 1.4.2\n"
 "Report-Msgid-Bugs-To: \n"
-"Last-Translator: \n"
-"Language-Team: \n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2025-01-01T00:00:00+00:00\n"
-"PO-Revision-Date: \n"
+"X-Domain: simplekitsharing\n"
 
-#: includes/settings.php:45
+#: includes/donate.php includes/help.php includes/settings.php
 msgid "Access denied."
 msgstr ""
 
-#: includes/settings.php:52
-msgid "Simple Kit Sharing Settings"
+#: includes/help.php
+msgid "After activating the plugin, access the \"global\" page in the SK Sharing menu. Here you can configure the general sharing settings for your website."
 msgstr ""
 
-#: includes/settings.php:53
-msgid "These settings define the default social sharing meta tags for your site. If a page or post has its own sharing settings, those will override these defaults."
+#: assets/editor.js
+msgid "Comma-separated list written as article:tag."
 msgstr ""
 
-#: includes/settings.php:59
-msgid "Sharing Defaults"
+#: includes/settings.php
+msgid "Comma-separated tags written as article:tag (e.g., wordpress, plugin, sharing)."
 msgstr ""
 
-#: includes/settings.php:62
-msgid "Icon (Favicon)"
-msgstr ""
-
-#: includes/settings.php:65
-msgid "Upload"
-msgstr ""
-
-#: includes/settings.php:72
-msgid "URL of the icon to be used as favicon / share icon."
-msgstr ""
-
-#: includes/settings.php:77
-msgid "Share Text"
-msgstr ""
-
-#: includes/settings.php:81
+#: includes/settings.php
 msgid "Default description used in Open Graph / Twitter Card meta tags (e.g., og:description)."
 msgstr ""
 
-#: includes/settings.php:86
-msgid "Share Image"
-msgstr ""
-
-#: includes/settings.php:101
+#: includes/settings.php
 msgid "Default image used in Open Graph / Twitter Card meta tags (e.g., og:image)."
 msgstr ""
 
-#: includes/settings.php:106
-msgid "Tags (for articles)"
+#: assets/editor.js
+msgid "Description used in Open Graph and Twitter Card tags."
 msgstr ""
 
-#: includes/settings.php:110
-msgid "Comma-separated tags used in the article:tag meta property (e.g., wordpress, plugin, sharing)."
+#: includes/admin-menu.php
+msgid "Dismiss this notice?"
 msgstr ""
 
-#: includes/settings.php:123
-msgid "Save Changes"
-msgstr ""
-
-#: includes/admin-menu.php:12
-msgid "Simple Kit Sharing"
-msgstr ""
-
-#: includes/admin-menu.php:13
-msgid "SK Sharing"
-msgstr ""
-
-#: includes/admin-menu.php:28
-msgid "Help"
-msgstr ""
-
-#: includes/admin-menu.php:35
+#: includes/admin-menu.php includes/donate.php
 msgid "Donate"
 msgstr ""
 
-#: includes/admin-menu.php:59 includes/admin-menu.php:60
-msgid "Select or Upload Image"
-msgstr ""
-
-#: includes/admin-menu.php:61
-msgid "Use this image"
-msgstr ""
-
-#: includes/meta-box.php:15
-msgid "Simple Kit Sharing"
-msgstr ""
-
-#: includes/meta-box.php:31
-msgid "Icon (Favicon)"
-msgstr ""
-
-#: includes/meta-box.php:35
-msgid "Upload"
-msgstr ""
-
-#: includes/meta-box.php:47
-msgid "Share Text"
-msgstr ""
-
-#: includes/meta-box.php:52
-msgid "Share Image"
-msgstr ""
-
-#: includes/meta-box.php:64
-msgid "Tags (for articles)"
-msgstr ""
-
-#: includes/meta-box.php:68
-msgid "Leave fields empty to use the general sharing settings."
-msgstr ""
-
-#: includes/help.php:16
-msgid "Help & Documentation"
-msgstr ""
-
-#: includes/help.php:19
-msgid "The Simple Kit Sharing Plugin"
-msgstr ""
-
-#: includes/help.php:20
-msgid "Simple Kit Sharing is a lightweight plugin that manages social sharing meta tags for your WordPress site. It automatically inserts Open Graph (og:) and Twitter Card meta tags into the head section of your pages, ensuring that when someone shares a link from your site on social media platforms (Facebook, Twitter/X, LinkedIn, WhatsApp, etc.), the preview includes a proper title, description, and image."
-msgstr ""
-
-#: includes/help.php:21
-msgid "The plugin works entirely within your WordPress environment and does not rely on any external services. All settings are stored in your site's options and post meta tables."
-msgstr ""
-
-#: includes/help.php:24
-msgid "How It Works"
-msgstr ""
-
-#: includes/help.php:25
-msgid "Simple Kit Sharing provides two levels of configuration:"
-msgstr ""
-
-#: includes/help.php:28
-msgid "1. General Settings"
-msgstr ""
-
-#: includes/help.php:29
-msgid "The main Settings page lets you define default values for the share icon (favicon), share text (description), share image, and article tags. These defaults are used globally on every page of your site unless overridden."
-msgstr ""
-
-#: includes/help.php:33
-msgid "2. Per-Page Override (Meta Box)"
-msgstr ""
-
-#: includes/help.php:34
-msgid "When editing a post or page, a \"Simple Kit Sharing\" meta box appears in the sidebar. Here you can set custom values for that specific page or post. If a field is left empty, the corresponding global default will be used instead."
-msgstr ""
-
-#: includes/help.php:38
-msgid "Meta Tags Generated"
-msgstr ""
-
-#: includes/help.php:39
-msgid "When a page is loaded, the plugin automatically inserts the following meta tags into the HTML head:"
-msgstr ""
-
-#: includes/help.php:42
-msgid "Open Graph (og:)"
-msgstr ""
-
-#: includes/help.php:46
-msgid "Twitter Cards"
-msgstr ""
-
-#: includes/help.php:50
-msgid "Article Tags"
-msgstr ""
-
-#: includes/help.php:52
-msgid "when tags are configured"
-msgstr ""
-
-#: includes/help.php:55
-msgid "Favicon / Icon"
-msgstr ""
-
-#: includes/help.php:57
-msgid "when an icon URL is provided"
-msgstr ""
-
-#: includes/help.php:63
-msgid "Tips for Best Results"
-msgstr ""
-
-#: includes/help.php:65
-msgid "Share Image Size"
-msgstr ""
-
-#: includes/help.php:66
-msgid "For optimal display on social media platforms, use a share image that is at least 1200x630 pixels. This is the standard Open Graph image size recommended by Facebook and most other platforms."
-msgstr ""
-
-#: includes/help.php:71
-msgid "Share Text Length"
-msgstr ""
-
-#: includes/help.php:72
-msgid "Keep your share text between 50 and 160 characters. Most social media platforms truncate longer descriptions."
-msgstr ""
-
-#: includes/help.php:77
-msgid "Favicon Image"
-msgstr ""
-
-#: includes/help.php:78
-msgid "For the favicon, upload a square PNG image. The plugin automatically generates a properly sized 32x32 pixel version for browser tab display."
-msgstr ""
-
-#: includes/help.php:83
-msgid "Cache"
-msgstr ""
-
-#: includes/help.php:84
-msgid "Social media platforms cache shared URLs. If you update your sharing settings, use the sharing debugger tools from Facebook and Twitter/X to refresh the cached preview for your URL."
-msgstr ""
-
-#: includes/donate.php:17
-msgid "Donate"
-msgstr ""
-
-#: includes/donate.php:19
-msgid "This is a free plugin. If you find its features useful, please consider making a donation of any amount to its creator, Lucas Junqueira. To do so, use the form below to donate via PayPal."
-msgstr ""
-
-#: includes/donate.php:31
+#: includes/donate.php
 msgid "Donate with PayPal button"
 msgstr ""
 
-#: includes/donate.php:35
+#: includes/help.php
+msgid "Frequently asked questions"
+msgstr ""
+
+#: includes/admin-menu.php includes/settings.php
+msgid "Global"
+msgstr ""
+
+#: includes/help.php
+msgid "Global and individual page setup."
+msgstr ""
+
+#: includes/admin-menu.php
+msgid "Help"
+msgstr ""
+
+#: includes/help.php
+msgid "Help & Documentation"
+msgstr ""
+
+#: includes/help.php
+msgid "Highlights"
+msgstr ""
+
+#: includes/help.php
+msgid "How the plugin works"
+msgstr ""
+
+#: includes/meta-box.php includes/settings.php
+msgid "Icon (Favicon)"
+msgstr ""
+
+#: assets/editor.js
+msgid "Icon (favicon) used on the browser tab."
+msgstr ""
+
+#: includes/help.php
+msgid "Icons work best with 512x512 pixel PNG images, which can contain transparency. The recommended format for sharing images is 1200x630 pixel JPEGs with a quality of around 60%."
+msgstr ""
+
+#: assets/editor.js
+msgid "Image used in social previews (og:image)."
+msgstr ""
+
+#: includes/help.php
+msgid "In addition, in your posts and pages, look for the \"Simple Kit Sharing\" setting. Any values ​​you enter here will override the global settings."
+msgstr ""
+
+#: includes/meta-box.php
+msgid "Leave fields empty to use the general sharing settings."
+msgstr ""
+
+#: assets/editor.js
+msgid "Leave fields empty to use the global sharing settings."
+msgstr ""
+
+#: includes/settings.php
+msgid "Optional handle written to twitter:site. Leave empty to omit the tag."
+msgstr ""
+
+#: includes/help.php
+msgid "Quick sharing information setup."
+msgstr ""
+
+#: assets/editor.js
+msgid "Remove"
+msgstr ""
+
+#: assets/editor.js
+msgid "Replace image"
+msgstr ""
+
+#: includes/settings.php
+msgid "Save Changes"
+msgstr ""
+
+#: assets/editor.js
+msgid "Select image"
+msgstr ""
+
+#: includes/admin-menu.php
+msgid "Select or Upload Image"
+msgstr ""
+
+#: includes/meta-box.php includes/settings.php
+msgid "Share Image"
+msgstr ""
+
+#: assets/editor.js
+msgid "Share text"
+msgstr ""
+
+#: includes/meta-box.php includes/settings.php
+msgid "Share Text"
+msgstr ""
+
+#: assets/editor.js
+msgid "Sharing"
+msgstr ""
+
+#: includes/settings.php
+msgid "Sharing Defaults"
+msgstr ""
+
+#: includes/admin-menu.php includes/help.php includes/meta-box.php
+msgid "Simple Kit Sharing"
+msgstr ""
+
+#: includes/admin-menu.php
+msgid "SK Sharing"
+msgstr ""
+
+#: assets/editor.js includes/meta-box.php includes/settings.php
+msgid "Tags (for articles)"
+msgstr ""
+
+#: includes/donate.php
 msgid "Thank you for your support!"
 msgstr ""
 
-#: includes/donate.php:59
-msgid "This is a free plugin. If you find its features useful, please consider making a donation of any amount to its creator. To do so, Please access the Donate sub menu."
+#: includes/settings.php
+msgid "These settings define the default social sharing meta tags for your site. If a page or post has its own sharing settings, those will override these defaults."
 msgstr ""
 
-#: includes/donate.php:62
-msgid "Donate"
+#: includes/donate.php
+msgid "This is a free plugin. If you find its features useful, please consider making a donation of any amount to its creator, Lucas Junqueira. To do so, use the form below to donate via PayPal."
+msgstr ""
+
+#: includes/donate.php
+msgid "This is a free plugin. If you find its features useful, please consider making a donation of any amount to its creator. To do so, please open the Donate submenu."
+msgstr ""
+
+#: includes/help.php
+msgid "This plugin has a very specific function: to adjust the icon displayed in browser tabs when your pages are shown, as well as to define the text and image used when someone shares a page from your website on a social network or messaging app. The configuration is simple and can be done both globally and per page/post."
+msgstr ""
+
+#: includes/settings.php
+msgid "Twitter / X account"
+msgstr ""
+
+#: includes/meta-box.php includes/settings.php
+msgid "Upload"
+msgstr ""
+
+#: includes/settings.php
+msgid "URL of the icon to be used as favicon / share icon."
+msgstr ""
+
+#: includes/admin-menu.php
+msgid "Use this image"
+msgstr ""
+
+#: includes/help.php
+msgid "What are the best image formats for icons and sharing?"
 msgstr ""

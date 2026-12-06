@@ -55,6 +55,7 @@ function simplekitaccessibility_js_config() {
     return [
         'storage'     => $settings['persistence'],
         'key'         => 'simplekitaccessibility',
+        'apiVersion'  => SIMPLEKITACCESSIBILITY_API_VERSION,
         'scaleMethod' => $settings['scale_method'],
         // Only the measured method needs the selector list at runtime.
         'fontSelectors' => $settings['scale_method'] === 'measured' ? simplekitaccessibility_text_selectors() : '',
@@ -304,19 +305,23 @@ function simplekitaccessibility_contrast_css($settings) {
     $css = '';
 
     if ($settings['contrast_method'] === 'filter') {
-        $css .= "html.skacc-contrast body{background:#ffffff !important;color:#000000 !important;}\n";
         $css .= "html.skacc-contrast body > *:not(#skacc-widget){filter:contrast(1.5) saturate(0.9);}\n";
-    } else {
-        $css .= "html.skacc-contrast body{background:#ffffff !important;color:#000000 !important;}\n";
-        $css .= "html.skacc-contrast :where(p,li,blockquote,dd,dt,figcaption,td,th,h1,h2,h3,h4,h5,h6,address,cite,label,legend,strong,em,small,code,pre){color:#000000 !important;}\n";
-        $css .= "html.skacc-contrast :where(a,a:visited){color:#0b3d91 !important;text-decoration:underline !important;}\n";
-        $css .= "html.skacc-contrast :where(a:hover,a:focus){color:#000000 !important;}\n";
-        $css .= "html.skacc-contrast :where(button:not(.skacc-toggle):not(.skacc-action):not(.skacc-close),input[type=\"submit\"],input[type=\"button\"],.wp-block-button__link){background:#000000 !important;color:#ffffff !important;border:2px solid #000000 !important;}\n";
-        $css .= "html.skacc-contrast :where(input:not([type=\"submit\"]):not([type=\"button\"]):not([type=\"checkbox\"]):not([type=\"radio\"]),select,textarea){background:#ffffff !important;color:#000000 !important;border:2px solid #000000 !important;}\n";
-        $css .= "html.skacc-contrast :where(table,td,th){border-color:#000000 !important;}\n";
-        $css .= "html.skacc-contrast :where(mark){background:#ffe600 !important;color:#000000 !important;}\n";
-        $css .= "html.skacc-contrast :focus-visible{outline:3px solid #000000 !important;outline-offset:2px !important;}\n";
     }
+
+    // The palette is always applied, even with the filter method. Forcing the
+    // text colors alone is not enough: themes usually paint dark backgrounds on
+    // wrappers (hero sections, cards), so those backgrounds are neutralized to
+    // keep the guaranteed black-on-white pair.
+    $css .= "html.skacc-contrast body{background:#ffffff !important;color:#000000 !important;}\n";
+    $css .= "html.skacc-contrast :where(div,section,article,aside,header,footer,main,nav,figure,ul,ol,dl,form,fieldset,details,summary,table,tr,td,th):not(#skacc-widget):not(#skacc-widget *){background-color:#ffffff !important;background-image:none !important;}\n";
+    $css .= "html.skacc-contrast :where(p,li,blockquote,dd,dt,figcaption,td,th,h1,h2,h3,h4,h5,h6,address,cite,label,legend,strong,em,small,code,pre){color:#000000 !important;}\n";
+    $css .= "html.skacc-contrast :where(a,a:visited){color:#0b3d91 !important;text-decoration:underline !important;}\n";
+    $css .= "html.skacc-contrast :where(a:hover,a:focus){color:#000000 !important;}\n";
+    $css .= "html.skacc-contrast :where(button:not(.skacc-toggle):not(.skacc-action):not(.skacc-close),input[type=\"submit\"],input[type=\"button\"],.wp-block-button__link){background:#000000 !important;color:#ffffff !important;border:2px solid #000000 !important;}\n";
+    $css .= "html.skacc-contrast :where(input:not([type=\"submit\"]):not([type=\"button\"]):not([type=\"checkbox\"]):not([type=\"radio\"]),select,textarea){background:#ffffff !important;color:#000000 !important;border:2px solid #000000 !important;}\n";
+    $css .= "html.skacc-contrast :where(table,td,th){border-color:#000000 !important;}\n";
+    $css .= "html.skacc-contrast :where(mark){background:#ffe600 !important;color:#000000 !important;}\n";
+    $css .= "html.skacc-contrast :focus-visible{outline:3px solid #000000 !important;outline-offset:2px !important;}\n";
 
     if ($settings['high_contrast_css'] !== '') {
         $css .= $settings['high_contrast_css'] . "\n";
@@ -458,6 +463,7 @@ function simplekitaccessibility_row_html($settings, $group, $label, $middle_text
  */
 function simplekitaccessibility_widget_html() {
     $settings = simplekitaccessibility_get_settings();
+    $defaults = simplekitaccessibility_default_settings();
     $steps    = simplekitaccessibility_steps();
     $baseline = simplekitaccessibility_baseline();
 
@@ -469,6 +475,21 @@ function simplekitaccessibility_widget_html() {
     $label = $settings['button_aria_label'] !== ''
         ? $settings['button_aria_label']
         : __('Accessibility tools', 'simplekitaccessibility');
+
+    // WCAG 2.5.3 (Label in Name): when the button has visible text, the
+    // accessible name must contain it.
+    if ($settings['button_text'] !== '' && false === stripos($label, $settings['button_text'])) {
+        $label = $settings['button_text'] . ' — ' . $label;
+    }
+
+    // Empty values stored by older versions fall back to the defaults.
+    $panel_title    = $settings['panel_title'] !== '' ? $settings['panel_title'] : $defaults['panel_title'];
+    $label_font     = $settings['label_font'] !== '' ? $settings['label_font'] : $defaults['label_font'];
+    $label_line     = $settings['label_line'] !== '' ? $settings['label_line'] : $defaults['label_line'];
+    $label_letter   = $settings['label_letter'] !== '' ? $settings['label_letter'] : $defaults['label_letter'];
+    $label_contrast = $settings['label_contrast'] !== '' ? $settings['label_contrast'] : $defaults['label_contrast'];
+    $close_text     = $settings['text_close'] !== '' ? $settings['text_close'] : $defaults['text_close'];
+    $reset_all_text = $settings['text_reset_all'] !== '' ? $settings['text_reset_all'] : $defaults['text_reset_all'];
 
     $inner = '';
     if ($settings['button_image'] !== '') {
@@ -492,22 +513,22 @@ function simplekitaccessibility_widget_html() {
     $html .= '<button type="button" id="skacc-toggle" class="skacc-toggle" aria-expanded="false" aria-controls="skacc-panel" aria-label="' . esc_attr($label) . '">' . $inner . '</button>';
     $html .= '<div id="skacc-panel" class="skacc-panel" role="group" aria-labelledby="skacc-panel-title" tabindex="-1" hidden>';
     $html .= '<div class="skacc-panel-header">';
-    $html .= '<div class="skacc-title" id="skacc-panel-title">' . esc_html($settings['panel_title']) . '</div>';
-    $html .= '<button type="button" class="skacc-close" data-skacc-action="panel" aria-label="' . esc_attr($settings['text_close']) . '"><span aria-hidden="true">&times;</span></button>';
+    $html .= '<div class="skacc-title" id="skacc-panel-title">' . esc_html($panel_title) . '</div>';
+    $html .= '<button type="button" class="skacc-close" data-skacc-action="panel" aria-label="' . esc_attr($close_text) . '"><span aria-hidden="true">&times;</span></button>';
     $html .= '</div>';
 
-    $html .= simplekitaccessibility_row_html($settings, 'font', $settings['label_font'], $font_text);
-    $html .= simplekitaccessibility_row_html($settings, 'line', $settings['label_line'], $reset_text);
-    $html .= simplekitaccessibility_row_html($settings, 'letter', $settings['label_letter'], $reset_text);
+    $html .= simplekitaccessibility_row_html($settings, 'font', $label_font, $font_text);
+    $html .= simplekitaccessibility_row_html($settings, 'line', $label_line, $reset_text);
+    $html .= simplekitaccessibility_row_html($settings, 'letter', $label_letter, $reset_text);
 
     $html .= '<div class="skacc-row">';
-    $html .= '<div class="skacc-row-label" id="skacc-label-contrast">' . esc_html($settings['label_contrast']) . '</div>';
+    $html .= '<div class="skacc-row-label" id="skacc-label-contrast">' . esc_html($label_contrast) . '</div>';
     $html .= '<div class="skacc-row-controls" role="group" aria-labelledby="skacc-label-contrast">';
-    $html .= '<button type="button" class="skacc-action skacc-wide" data-skacc-action="contrast" aria-pressed="false">' . esc_html($off_text) . '</button>';
+    $html .= '<button type="button" class="skacc-action skacc-wide" data-skacc-action="contrast" aria-pressed="false" aria-label="' . esc_attr($label_contrast . ': ' . $off_text) . '">' . esc_html($off_text) . '</button>';
     $html .= '</div></div>';
 
     $html .= '<div class="skacc-panel-footer">';
-    $html .= '<button type="button" class="skacc-action skacc-wide skacc-reset-all" data-skacc-action="reset-all">' . esc_html($settings['text_reset_all']) . '</button>';
+    $html .= '<button type="button" class="skacc-action skacc-wide skacc-reset-all" data-skacc-action="reset-all">' . esc_html($reset_all_text) . '</button>';
     $html .= '</div>';
 
     $html .= '</div></div>';

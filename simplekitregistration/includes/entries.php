@@ -40,6 +40,56 @@ function simplekitregistration_delete_entry_record($entry_id) {
     return (bool) $wpdb->delete(simplekitregistration_entries_table(), ['id' => (int) $entry->id], ['%d']);
 }
 
+/**
+ * Delete several responses at once.
+ *
+ * Messages and files are removed for every ID, then a single DELETE removes
+ * the rows, so a large bulk action does not stop halfway through.
+ *
+ * @param int[] $entry_ids Response IDs.
+ * @return int Number of deleted responses.
+ */
+function simplekitregistration_delete_entries_batch($entry_ids) {
+    global $wpdb;
+
+    $entry_ids = array_values(array_unique(array_filter(array_map('intval', (array) $entry_ids))));
+    if (empty($entry_ids)) {
+        return 0;
+    }
+
+    foreach ($entry_ids as $entry_id) {
+        $entry = simplekitregistration_get_entry($entry_id);
+        if (!$entry) {
+            continue;
+        }
+
+        $form = simplekitregistration_get_form($entry->form_id);
+        if ($form) {
+            simplekitregistration_delete_entry_files($form->code, $entry->id);
+        }
+    }
+
+    $placeholders = implode(',', array_fill(0, count($entry_ids), '%d'));
+
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+    $wpdb->query(
+        $wpdb->prepare(
+            'DELETE FROM %i WHERE entry_id IN (' . $placeholders . ')',
+            array_merge([simplekitregistration_messages_table()], $entry_ids)
+        )
+    );
+
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+    $deleted = $wpdb->query(
+        $wpdb->prepare(
+            'DELETE FROM %i WHERE id IN (' . $placeholders . ')',
+            array_merge([simplekitregistration_entries_table()], $entry_ids)
+        )
+    );
+
+    return (int) $deleted;
+}
+
 function simplekitregistration_get_entry($entry_id) {
     global $wpdb;
     $table = simplekitregistration_entries_table();
@@ -92,6 +142,7 @@ function simplekitregistration_handle_csv_export() {
 
     $filename = sanitize_title($form->code) . '-responses.csv';
 
+    nocache_headers();
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $filename . '"');
 
@@ -107,7 +158,7 @@ function simplekitregistration_handle_csv_export() {
     }
     $headers[] = simplekitregistration_spreadsheet_text('responses_ip');
     $headers[] = simplekitregistration_spreadsheet_text('responses_datetime');
-    fputcsv($output, $headers, ';');
+    fputcsv($output, array_map('simplekitregistration_csv_cell', $headers), ';');
 
     foreach ($entries as $entry) {
         $data = json_decode($entry->data_json, true) ?: [];
@@ -116,7 +167,7 @@ function simplekitregistration_handle_csv_export() {
             $name  = $field['name'] ?? '';
             $value = $data[$name] ?? '';
             if (simplekitregistration_is_file_value($value)) {
-                $row[] = str_replace('&', '&', simplekitregistration_file_download_url($entry->id, $name));
+                $row[] = simplekitregistration_file_download_url($entry->id, $name);
             } elseif (is_array($value)) {
                 $row[] = implode(', ', $value);
             } else {
@@ -125,7 +176,7 @@ function simplekitregistration_handle_csv_export() {
         }
         $row[] = $entry->ip;
         $row[] = $entry->created_at;
-        fputcsv($output, $row, ';');
+        fputcsv($output, array_map('simplekitregistration_csv_cell', $row), ';');
     }
 
     // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- CSV export to php://output requires direct file access.
@@ -284,14 +335,8 @@ function simplekitregistration_ajax_keep_recent_entries() {
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
     $all_ids = $wpdb->get_col($wpdb->prepare('SELECT id FROM %i WHERE form_id = %d', $table, $form_id));
 
-    $deleted = 0;
-    foreach ($all_ids as $entry_id) {
-        if (!in_array((int) $entry_id, $keep_ids, true)) {
-            if (simplekitregistration_delete_entry_record((int) $entry_id)) {
-                $deleted++;
-            }
-        }
-    }
+    $to_delete = array_values(array_diff(array_map('intval', $all_ids), $keep_ids));
+    $deleted   = simplekitregistration_delete_entries_batch($to_delete);
 
     /* translators: 1: number of deleted responses, 2: number of kept responses. */
     $message = sprintf(__('%1$d responses deleted, keeping the %2$d most recent.', 'simplekitregistration'), $deleted, $keep);
@@ -325,12 +370,7 @@ function simplekitregistration_ajax_delete_entries_before_date() {
         $date . ' 00:00:00'
     ));
 
-    $deleted = 0;
-    foreach ($ids as $entry_id) {
-        if (simplekitregistration_delete_entry_record((int) $entry_id)) {
-            $deleted++;
-        }
-    }
+    $deleted = simplekitregistration_delete_entries_batch($ids);
 
     /* translators: 1: number of deleted responses, 2: date. */
     $message = sprintf(__('%1$d responses deleted before %2$s.', 'simplekitregistration'), $deleted, $date);
@@ -392,7 +432,7 @@ function simplekitregistration_page_entries() {
 
     $base_url = admin_url('admin.php?page=simplekitregistration-entries&form_id=' . $form_id);
     ?>
-    <div class="wrap">
+    <div class="wrap" data-skr-form-id="<?php echo (int) $form_id; ?>">
         <h1><?php echo esc_html(sprintf(/* translators: %s: form title. */ __('Responses: %s', 'simplekitregistration'), $form->title)); ?></h1>
         <p>
             <a href="<?php echo esc_url(admin_url('admin.php?page=simplekitregistration')); ?>" class="button"><?php esc_html_e('Back to forms list', 'simplekitregistration'); ?></a>
@@ -495,112 +535,5 @@ function simplekitregistration_page_entries() {
 
     <div id="simplekitregistration-entry-detail" style="display:none;"></div>
 
-    <script>
-    (function($) {
-        var nonce  = '<?php echo esc_js(wp_create_nonce('simplekitregistration_nonce')); ?>';
-        var formId = <?php echo (int) $form_id; ?>;
-
-        function skrLoadEntry(entryId, showModal, note) {
-            var $detail = $('#simplekitregistration-entry-detail');
-            $detail.html('<p style="text-align:center;padding:40px;"><?php echo esc_js(__('Loading...', 'simplekitregistration')); ?></p>');
-
-            $.post(ajaxurl, { action: 'simplekitregistration_get_entry', entry_id: entryId, nonce: nonce }, function(response) {
-                if (response.success) {
-                    var html = response.data.html;
-                    if (note) {
-                        html = '<div class="notice notice-success inline" style="margin:0 0 10px;"><p>' + note + '</p></div>' + html;
-                    }
-
-                    $detail.html(html);
-
-                    if (showModal) {
-                        tb_show('<?php echo esc_js(__('Response details', 'simplekitregistration')); ?>', '#TB_inline?width=640&height=620&inlineId=simplekitregistration-entry-detail');
-                    } else if ($('#TB_ajaxContent').length) {
-                        // Thickbox renders a copy of the inline content, so the
-                        // visible container has to be refreshed as well.
-                        $('#TB_ajaxContent').html(html);
-                        $('#TB_ajaxContent').scrollTop(0);
-                    }
-                } else {
-                    alert(response.data && response.data.message ? response.data.message : '<?php echo esc_js(__('Error loading details.', 'simplekitregistration')); ?>');
-                }
-            });
-        }
-
-        $(document).on('click', '.simplekitregistration-view-entry', function() {
-            skrLoadEntry($(this).data('entry-id'), true);
-        });
-
-        // Send a message for a response (messages are permanent).
-        $(document).on('click', '.simplekitregistration-add-message', function() {
-            var $btn = $(this);
-            var entryId = $btn.data('entry-id');
-            var $input = $('#skr-message-form-' + entryId).find('.simplekitregistration-message-input');
-            var text = $input.val();
-
-            if (!text || !$.trim(text)) {
-                alert('<?php echo esc_js(__('Please write a message before sending.', 'simplekitregistration')); ?>');
-                return;
-            }
-
-            $btn.prop('disabled', true);
-            $.post(ajaxurl, { action: 'simplekitregistration_add_message', entry_id: entryId, message: text, nonce: nonce }, function(response) {
-                if (response.success) {
-                    skrLoadEntry(entryId, false, '<?php echo esc_js(__('Message sent.', 'simplekitregistration')); ?>');
-                } else {
-                    alert(response.data && response.data.message ? response.data.message : '<?php echo esc_js(__('The message could not be saved.', 'simplekitregistration')); ?>');
-                    $btn.prop('disabled', false);
-                }
-            });
-        });
-
-        $(document).on('click', '.simplekitregistration-delete-entry', function() {
-            var entryId = $(this).data('entry-id');
-            if (!confirm('<?php echo esc_js(__('Are you sure you want to delete this response? Uploaded files will also be removed.', 'simplekitregistration')); ?>')) {
-                return;
-            }
-            $.post(ajaxurl, { action: 'simplekitregistration_delete_entry', entry_id: entryId, nonce: nonce }, function(response) {
-                if (response.success) {
-                    location.reload();
-                } else {
-                    alert(response.data && response.data.message ? response.data.message : '<?php echo esc_js(__('Error deleting response.', 'simplekitregistration')); ?>');
-                }
-            });
-        });
-
-        $(document).on('click', '.simplekitregistration-bulk-delete-all', function() {
-            if (!confirm('<?php echo esc_js(__('Are you sure you want to delete ALL responses for this form? Uploaded files will also be removed.', 'simplekitregistration')); ?>')) {
-                return;
-            }
-            $.post(ajaxurl, { action: 'simplekitregistration_delete_all_entries', form_id: formId, nonce: nonce }, function(response) {
-                if (response.success) { alert(response.data.message); location.reload(); }
-                else { alert(response.data && response.data.message ? response.data.message : '<?php echo esc_js(__('Error.', 'simplekitregistration')); ?>'); }
-            });
-        });
-
-        $(document).on('click', '.simplekitregistration-bulk-keep-recent', function() {
-            var keep = parseInt($('.simplekitregistration-keep-count').val(), 10);
-            if (!confirm('<?php echo esc_js(__('This will delete all responses except the most recent ones. Are you sure?', 'simplekitregistration')); ?>')) {
-                return;
-            }
-            $.post(ajaxurl, { action: 'simplekitregistration_keep_recent_entries', form_id: formId, keep: keep, nonce: nonce }, function(response) {
-                if (response.success) { alert(response.data.message); location.reload(); }
-                else { alert(response.data && response.data.message ? response.data.message : '<?php echo esc_js(__('Error.', 'simplekitregistration')); ?>'); }
-            });
-        });
-
-        $(document).on('click', '.simplekitregistration-bulk-delete-before-date', function() {
-            var date = $('.simplekitregistration-before-date').val();
-            if (!date) { alert('<?php echo esc_js(__('Please select a date.', 'simplekitregistration')); ?>'); return; }
-            if (!confirm('<?php echo esc_js(__('This will delete all responses before the selected date. Are you sure?', 'simplekitregistration')); ?>')) {
-                return;
-            }
-            $.post(ajaxurl, { action: 'simplekitregistration_delete_entries_before_date', form_id: formId, date: date, nonce: nonce }, function(response) {
-                if (response.success) { alert(response.data.message); location.reload(); }
-                else { alert(response.data && response.data.message ? response.data.message : '<?php echo esc_js(__('Error.', 'simplekitregistration')); ?>'); }
-            });
-        });
-    })(jQuery);
-    </script>
     <?php
 }

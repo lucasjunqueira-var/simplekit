@@ -77,7 +77,21 @@ function simplekitforms_admin_menu() {
 add_action('admin_enqueue_scripts', 'simplekitforms_admin_assets');
 
 function simplekitforms_admin_assets($hook) {
-    if (strpos($hook, 'simplekitforms') === false) {
+    if (strpos((string) $hook, 'simplekitforms') === false) {
+        return;
+    }
+
+    // Used by the donation notice and the backup auto-download on plugin pages.
+    wp_enqueue_script('jquery');
+
+    // Builder assets are only needed on the form editor screen.
+    // The admin hook suffix is built as "<sanitized menu title>_page_<page slug>",
+    // so for this menu ("SK Forms") it is "sk-forms_page_simplekitforms-create".
+    // Compare the page slug instead of hard-coding the full hook suffix.
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- admin page identifier, no nonce needed.
+    $current_page = isset($_GET['page']) ? sanitize_key(wp_unslash($_GET['page'])) : '';
+
+    if ($current_page !== 'simplekitforms-create' && strpos((string) $hook, 'simplekitforms-create') === false) {
         return;
     }
 
@@ -87,20 +101,7 @@ function simplekitforms_admin_assets($hook) {
     wp_enqueue_style('simplekitforms-admin', SIMPLEKITFORMS_PLUGIN_URL . 'assets/admin.css', [], SIMPLEKITFORMS_VERSION);
     wp_enqueue_script('simplekitforms-admin', SIMPLEKITFORMS_PLUGIN_URL . 'assets/admin.js', ['jquery', 'jquery-ui-sortable'], SIMPLEKITFORMS_VERSION, true);
 
-    // List of forms for the builder
-    $forms = simplekitforms_get_all_forms();
-    $forms_data = [];
-    foreach ($forms as $f) {
-        $forms_data[] = [
-            'id'    => (int) $f->id,
-            'title' => esc_html($f->title),
-        ];
-    }
-
     wp_localize_script('simplekitforms-admin', 'simplekitforms_admin', [
-        'ajax_url' => admin_url('admin-ajax.php'),
-        'nonce'    => wp_create_nonce('simplekitforms_nonce'),
-        'forms'    => $forms_data,
         'strings'  => [
             'confirmDelete'    => 'Are you sure you want to delete this form?',
             'fieldLabel'       => 'Label',
@@ -122,7 +123,7 @@ function simplekitforms_admin_assets($hook) {
             'fileDescription'  => 'Description / instructions',
             'fileMaxSize'      => 'Maximum size (MB)',
             'fileAllowedExt'   => 'Allowed extensions',
-            'fileAllowedHint'  => 'Comma separated list. Leave empty to accept any file type.',
+            'fileAllowedHint'  => 'Comma separated list. Leave empty to use the default safe list.',
         ],
     ]);
 }

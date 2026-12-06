@@ -1,0 +1,18 @@
+# Simple Kit PDF / bundled pdf.js
+#
+# Map the JavaScript module extension to a JavaScript MIME type. Without this,
+# Apache and LiteSpeed may answer ".mjs" requests with "text/plain" and the
+# browser blocks the module (and the module worker) with:
+#
+#   Loading module from ".../pdf.mjs" was blocked because of a disallowed
+#   MIME type ("text/plain").
+#
+# The plugin already streams these files through serve-pdfjs.php, so this file
+# is only a safeguard for the direct mode enabled by the
+# `simplekitpdf_use_pdfjs_asset_handler` filter. Ignored when the server does
+# not allow .htaccess overrides.
+
+<IfModule mod_mime.c>
+    AddType text/javascript .mjs
+    AddType text/javascript .js
+</IfModule>

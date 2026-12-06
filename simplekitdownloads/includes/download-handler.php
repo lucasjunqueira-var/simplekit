@@ -86,20 +86,32 @@ function simplekitdownloads_file_not_found() {
  * The download and version names are snapshotted so the history survives
  * deletions. Download/version IDs are also kept (without foreign keys) to keep
  * the record attributable.
+ *
+ * Repeated requests from the same address for the same version within a short
+ * window (browser retries, range requests, prefetchers) are counted once.
+ *
+ * @return bool True when a row was written.
  */
 function simplekitdownloads_log_download($download, $version) {
     global $wpdb;
 
+    $candidate = isset($_SERVER['REMOTE_ADDR'])
+        ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR']))
+        : '';
+
     $ip = '';
-    if (simplekitdownloads_record_ip() && isset($_SERVER['REMOTE_ADDR'])) {
-        $candidate = sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR']));
-        if (filter_var($candidate, FILTER_VALIDATE_IP)) {
-            $ip = $candidate;
-        }
+    if (simplekitdownloads_record_ip() && filter_var($candidate, FILTER_VALIDATE_IP)) {
+        $ip = $candidate;
     }
 
+    $dedupe_key = 'skd_dl_' . md5($candidate . '|' . (int) $download->id . '|' . (int) $version->id);
+    if (get_transient($dedupe_key)) {
+        return false;
+    }
+    set_transient($dedupe_key, 1, 2);
+
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
-    $wpdb->insert(simplekitdownloads_table('log'), [
+    $inserted = $wpdb->insert(simplekitdownloads_table('log'), [
         'download_id'   => (int) $download->id,
         'version_id'    => (int) $version->id,
         'download_name' => (string) $download->name,
@@ -108,4 +120,12 @@ function simplekitdownloads_log_download($download, $version) {
         'ip'            => $ip,
         'created_at'    => current_time('mysql'),
     ]);
+
+    if (!$inserted) {
+        // The insert failed: allow the next request to try again.
+        delete_transient($dedupe_key);
+        return false;
+    }
+
+    return true;
 }

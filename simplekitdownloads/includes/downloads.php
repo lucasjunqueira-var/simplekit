@@ -37,6 +37,21 @@ function simplekitdownloads_get_versions($download_id) {
     ));
 }
 
+/**
+ * All version labels grouped in one query (used by the block editor).
+ *
+ * @return array
+ */
+function simplekitdownloads_get_all_versions() {
+    global $wpdb;
+    $table = simplekitdownloads_table('versions');
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+    return $wpdb->get_results($wpdb->prepare(
+        "SELECT download_id, version FROM %i ORDER BY version_sort DESC, id DESC",
+        $table
+    ));
+}
+
 function simplekitdownloads_get_version($version_id) {
     global $wpdb;
     $table = simplekitdownloads_table('versions');
@@ -241,8 +256,9 @@ function simplekitdownloads_handle_save_download() {
         $wpdb->update(
             $table,
             [
-                'name' => $name,
-                'slug' => simplekitdownloads_unique_slug($name, $download_id),
+                'name'       => $name,
+                'slug'       => simplekitdownloads_unique_slug($name, $download_id),
+                'updated_at' => current_time('mysql'),
             ],
             ['id' => $download_id]
         );
@@ -256,9 +272,13 @@ function simplekitdownloads_handle_save_download() {
         );
     }
 
+    $now = current_time('mysql');
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- insert into a plugin table without an object cache layer.
     $inserted = $wpdb->insert($table, [
-        'name' => $name,
-        'slug' => simplekitdownloads_unique_slug($name),
+        'name'       => $name,
+        'slug'       => simplekitdownloads_unique_slug($name),
+        'created_at' => $now,
+        'updated_at' => $now,
     ]);
 
     if (!$inserted) {
@@ -332,11 +352,15 @@ function simplekitdownloads_handle_add_version() {
 
     $source = (isset($_POST['source']) && sanitize_text_field(wp_unslash($_POST['source'])) === 'url') ? 'url' : 'upload';
 
+    $now = current_time('mysql');
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- insert into a plugin table without an object cache layer.
     $inserted = $wpdb->insert($versions_table, [
         'download_id'  => $download_id,
         'version'      => $label,
         'version_sort' => simplekitdownloads_version_sort_key($label),
         'source'       => $source,
+        'created_at'   => $now,
+        'updated_at'   => $now,
     ]);
 
     if (!$inserted) {
@@ -356,9 +380,10 @@ function simplekitdownloads_handle_add_version() {
         $path = wp_parse_url($url, PHP_URL_PATH);
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching -- write query on a plugin table without an object cache layer.
         $wpdb->update($versions_table, [
-            'file_url'  => $url,
-            'file_name' => $path ? basename($path) : '',
-            'file_size' => 0,
+            'file_url'   => $url,
+            'file_name'  => $path ? basename($path) : '',
+            'file_size'  => 0,
+            'updated_at' => current_time('mysql'),
         ], ['id' => $version_id]);
 
         simplekitdownloads_redirect($edit_url, __('Version added.', 'simplekitdownloads'));
@@ -381,9 +406,10 @@ function simplekitdownloads_handle_add_version() {
 
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching -- write query on a plugin table without an object cache layer.
     $wpdb->update($versions_table, [
-        'file_path' => $uploaded['file_path'],
-        'file_name' => $uploaded['file_name'],
-        'file_size' => $uploaded['file_size'],
+        'file_path'  => $uploaded['file_path'],
+        'file_name'  => $uploaded['file_name'],
+        'file_size'  => $uploaded['file_size'],
+        'updated_at' => current_time('mysql'),
     ], ['id' => $version_id]);
 
     simplekitdownloads_redirect($edit_url, __('Version added.', 'simplekitdownloads'));
@@ -424,11 +450,12 @@ function simplekitdownloads_handle_update_version() {
         $path = wp_parse_url($url, PHP_URL_PATH);
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching -- write query on a plugin table without an object cache layer.
         $wpdb->update($versions_table, [
-            'source'    => 'url',
-            'file_url'  => $url,
-            'file_path' => '',
-            'file_name' => $path ? basename($path) : '',
-            'file_size' => 0,
+            'source'     => 'url',
+            'file_url'   => $url,
+            'file_path'  => '',
+            'file_name'  => $path ? basename($path) : '',
+            'file_size'  => 0,
+            'updated_at' => current_time('mysql'),
         ], ['id' => $version_id]);
 
         if ($old_source === 'upload' && $old_path !== '') {
@@ -443,7 +470,10 @@ function simplekitdownloads_handle_update_version() {
     if (!$has_new_file) {
         if ($old_source === 'upload') {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching -- write query on a plugin table without an object cache layer.
-            $wpdb->update($versions_table, ['source' => 'upload'], ['id' => $version_id]);
+            $wpdb->update($versions_table, [
+                'source'     => 'upload',
+                'updated_at' => current_time('mysql'),
+            ], ['id' => $version_id]);
             simplekitdownloads_redirect($edit_url, __('No new file was selected. The current file was kept.', 'simplekitdownloads'));
         }
         simplekitdownloads_redirect($edit_url, __('Please select a file to upload.', 'simplekitdownloads'), 'error');
@@ -457,11 +487,12 @@ function simplekitdownloads_handle_update_version() {
 
     // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching -- write query on a plugin table without an object cache layer.
     $wpdb->update($versions_table, [
-        'source'    => 'upload',
-        'file_path' => $uploaded['file_path'],
-        'file_url'  => '',
-        'file_name' => $uploaded['file_name'],
-        'file_size' => $uploaded['file_size'],
+        'source'     => 'upload',
+        'file_path'  => $uploaded['file_path'],
+        'file_url'   => '',
+        'file_name'  => $uploaded['file_name'],
+        'file_size'  => $uploaded['file_size'],
+        'updated_at' => current_time('mysql'),
     ], ['id' => $version_id]);
 
     // Discard the previous binary when it is different from the new one.
@@ -843,10 +874,14 @@ function simplekitdownloads_render_versions_table($download, $versions) {
                         ]);
                         $missing = false;
                         if ($version->source === 'upload') {
-                            // Fix records created before the custom upload folder worked.
-                            simplekitdownloads_repair_version_file($version);
-                            $version = simplekitdownloads_get_version($version_id);
-                            $path    = simplekitdownloads_version_file_path($version);
+                            $path = simplekitdownloads_version_file_path($version);
+                            if ($path === '' || !is_file($path)) {
+                                // Fix records created before the custom upload folder worked.
+                                if (simplekitdownloads_repair_version_file($version)) {
+                                    $version = simplekitdownloads_get_version($version_id);
+                                    $path    = simplekitdownloads_version_file_path($version);
+                                }
+                            }
                             $missing = ($path === '' || !is_file($path));
                         }
                         ?>

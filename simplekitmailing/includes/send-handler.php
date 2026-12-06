@@ -192,7 +192,11 @@ function simplekitmailing_status_label($status) {
 // Process pause/cancel/resume actions
 // ---------------------------------------------------------------------------
 function simplekitmailing_handle_send_actions() {
-    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce parameters accessed before wp_verify_nonce() on line 203.
+    if (!current_user_can('manage_options')) {
+        return;
+    }
+
+    // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Nonce parameters accessed before wp_verify_nonce() on line 207.
     if (!isset($_GET['simplekitmailing_nonce']) || !isset($_GET['action']) || !isset($_GET['send_id'])) {
         return;
     }
@@ -240,10 +244,32 @@ function simplekitmailing_handle_send_actions() {
 // ---------------------------------------------------------------------------
 // Gradual sending via WP-Cron
 // ---------------------------------------------------------------------------
+function simplekitmailing_acquire_send_lock() {
+    $lock = (int) get_option('simplekitmailing_send_lock', 0);
+
+    if ($lock > 0) {
+        // A stale lock (more than 10 minutes) is released.
+        if ((time() - $lock) < 600) {
+            return false;
+        }
+        delete_option('simplekitmailing_send_lock');
+    }
+
+    return add_option('simplekitmailing_send_lock', time(), '', false);
+}
+
+function simplekitmailing_release_send_lock() {
+    delete_option('simplekitmailing_send_lock');
+}
+
 function simplekitmailing_process_sends() {
     global $wpdb;
     $table_messages    = $wpdb->prefix . 'sm_messages';
     $table_subscribers = $wpdb->prefix . 'sm_subscribers';
+
+    if (!simplekitmailing_acquire_send_lock()) {
+        return;
+    }
 
     // Fetch active sends
     // data is being adjusted at processing time directly from the plugin's table at the database, no caching is possible
@@ -256,60 +282,91 @@ function simplekitmailing_process_sends() {
     );
 
     if (empty($active_sends)) {
+        simplekitmailing_release_send_lock();
         return;
     }
 
     foreach ($active_sends as $send) {
-        $pending = $send->total - $send->sent;
-        $list_id = $send->list_id ?: 0;
+        $pending    = $send->total - $send->sent;
+        $list_id    = $send->list_id ?: 0;
         $batch_size = simplekitmailing_get_batch_size($list_id);
-        $batch   = min($batch_size, $pending);
+        $batch      = min($batch_size, $pending);
+        $last_id    = (int) $send->last_subscriber_id;
 
-        // Get the next N contacts from the specific list
-        if ($send->list_id) {
-            // data is being adjusted at processing time directly from the plugin's table at the database, no caching is possible
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
-            $subscribers = $wpdb->get_results(
-                $wpdb->prepare(
-                    "SELECT * FROM %i WHERE list_id = %d ORDER BY id ASC LIMIT %d OFFSET %d",
-                    $table_subscribers, $send->list_id, $batch, $send->sent
-                )
-            );
-        } else {
-            // data is being adjusted at processing time directly from the plugin's table at the database, no caching is possible
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
-            $subscribers = $wpdb->get_results(
-                $wpdb->prepare(
-                    "SELECT * FROM %i ORDER BY id ASC LIMIT %d OFFSET %d",
-                    $table_subscribers, $batch, $send->sent
-                )
-            );
+        // Rows saved before 1.4.2 have no cursor: derive it from the old offset.
+        if ($last_id === 0 && (int) $send->sent > 0) {
+            if ($send->list_id) {
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+                $last_id = (int) $wpdb->get_var($wpdb->prepare(
+                    'SELECT id FROM %i WHERE list_id = %d ORDER BY id ASC LIMIT 1 OFFSET %d',
+                    $table_subscribers,
+                    $send->list_id,
+                    max(0, (int) $send->sent - 1)
+                ));
+            } else {
+                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+                $last_id = (int) $wpdb->get_var($wpdb->prepare(
+                    'SELECT id FROM %i ORDER BY id ASC LIMIT 1 OFFSET %d',
+                    $table_subscribers,
+                    max(0, (int) $send->sent - 1)
+                ));
+            }
         }
+
+        // Get the next N contacts after the last processed subscriber.
+        if ($send->list_id) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+            $subscribers = $wpdb->get_results(
+                $wpdb->prepare(
+                    'SELECT * FROM %i WHERE list_id = %d AND id > %d ORDER BY id ASC LIMIT %d',
+                    $table_subscribers, $send->list_id, $last_id, $batch
+                )
+            );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+            $max_id = (int) $wpdb->get_var($wpdb->prepare(
+                'SELECT MAX(id) FROM %i WHERE list_id = %d',
+                $table_subscribers,
+                $send->list_id
+            ));
+        } else {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+            $subscribers = $wpdb->get_results(
+                $wpdb->prepare(
+                    'SELECT * FROM %i WHERE id > %d ORDER BY id ASC LIMIT %d',
+                    $table_subscribers, $last_id, $batch
+                )
+            );
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+            $max_id = (int) $wpdb->get_var($wpdb->prepare('SELECT MAX(id) FROM %i', $table_subscribers));
+        }
+
+        $processed = 0;
+        $successes = 0;
 
         foreach ($subscribers as $sub) {
             $list_id = $send->list_id ?: 0;
 
             // Build content with unsubscribe link
             $unsubscribe_page_id = simplekitmailing_get_unsubscribe_page_id($list_id);
+            $unsubscribe_list_id = $sub->list_id ?: 0;
+            $unsubscribe_token   = simplekitmailing_unsubscribe_token($sub->email, $unsubscribe_list_id);
+
             if ($unsubscribe_page_id) {
                 $page_url = get_permalink($unsubscribe_page_id);
-                if ($page_url) {
-                    $unsubscribe_url = add_query_arg([
-                        'em' => urlencode($sub->email),
-                        'list_id' => $sub->list_id ?: 0,
-                    ], $page_url);
-                } else {
-                    $unsubscribe_url = add_query_arg([
-                        'em' => urlencode($sub->email),
-                        'list_id' => $sub->list_id ?: 0,
-                    ], home_url('/'));
+                if (!$page_url) {
+                    $page_url = home_url('/');
                 }
+                $unsubscribe_url = add_query_arg([
+                    'em'        => urlencode($sub->email),
+                    'list_id'   => $unsubscribe_list_id,
+                    'skm_token' => $unsubscribe_token,
+                ], $page_url);
             } else {
                 $unsubscribe_url = add_query_arg([
                     'sm_unsubscribe' => '1',
                     'email'          => urlencode($sub->email),
-                    'list_id'        => $sub->list_id ?: 0,
-                    'nonce'          => wp_create_nonce('sm_unsubscribe_' . $sub->email),
+                    'list_id'        => $unsubscribe_list_id,
+                    'skm_token'      => $unsubscribe_token,
                 ], home_url('/'));
             }
 
@@ -330,25 +387,35 @@ function simplekitmailing_process_sends() {
             $result = simplekitmailing_send_email($sub->email, $send->subject, $content, $list_id);
 
             if ($result === true) {
-                // data is being adjusted at processing time directly from the plugin's table at the database, no caching is possible
-                // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
-                $wpdb->query($wpdb->prepare(
-                    "UPDATE %i SET sent = sent + 1, last_sent_at = NOW() WHERE id = %d",
-                    $table_messages, $send->id
-                ));
+                $successes++;
             }
+
+            $processed++;
+            $last_id = (int) $sub->id;
         }
 
-        // Check if completed
-        // data is being adjusted at processing time directly from the plugin's table at the database, no caching is possible
-        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
-        $updated = $wpdb->get_row($wpdb->prepare("SELECT * FROM %i WHERE id = %d", $table_messages, $send->id));
-        if ($updated && $updated->sent >= $updated->total) {
+        if ($processed > 0) {
             // data is being adjusted at processing time directly from the plugin's table at the database, no caching is possible
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+            $wpdb->update(
+                $table_messages,
+                [
+                    'sent'               => (int) $send->sent + $successes,
+                    'last_subscriber_id' => $last_id,
+                    'last_sent_at'       => current_time('mysql'),
+                ],
+                ['id' => $send->id]
+            );
+        }
+
+        // Completed when the cursor reached the last subscriber of the list.
+        if ($max_id === 0 || $last_id >= $max_id) {
             // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
             $wpdb->update($table_messages, ['status' => 'completed'], ['id' => $send->id]);
         }
     }
+
+    simplekitmailing_release_send_lock();
 }
 
 // ---------------------------------------------------------------------------
@@ -388,7 +455,7 @@ function simplekitmailing_send_email($to, $subject, $content, $list_id = 0) {
         $mail->isSMTP();
         $mail->Host       = $smtp['host'];
         $mail->Port       = (int) $smtp['port'];
-        $mail->SMTPAuth   = true;
+        $mail->SMTPAuth   = ($smtp['username'] !== '');
         $mail->Username   = $smtp['username'];
         $mail->Password   = $smtp['password'];
         $mail->CharSet    = 'UTF-8';
@@ -416,7 +483,11 @@ function simplekitmailing_send_email($to, $subject, $content, $list_id = 0) {
         $mail->addCustomHeader('Auto-Submitted', 'auto-generated');
 
         $unsubscribe_email = !empty($sender['email']) ? $sender['email'] : get_bloginfo('admin_email');
-        $unsubscribe_url   = home_url('/') . '?sm_unsubscribe=1&email=' . urlencode($to);
+        $unsubscribe_url   = add_query_arg([
+            'sm_unsubscribe' => '1',
+            'email'          => rawurlencode($to),
+            'skm_token'      => simplekitmailing_unsubscribe_token($to, 0),
+        ], home_url('/'));
         $mail->addCustomHeader('List-Unsubscribe', '<mailto:' . $unsubscribe_email . '?subject=unsubscribe>, <' . $unsubscribe_url . '>');
         $mail->addCustomHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
 

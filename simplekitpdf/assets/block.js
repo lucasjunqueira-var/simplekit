@@ -37,6 +37,33 @@
     var minHeight = blockData.minHeight || 100;
     var maxHeight = blockData.maxHeight || 2000;
 
+    var meta = blockData.metadata && blockData.metadata.name
+        ? blockData.metadata
+        : {
+            name: 'simplekitpdf/pdf',
+            apiVersion: 3,
+            title: __('Simple Kit PDF', 'simplekitpdf'),
+            description: __('Embeds a PDF file rendered with pdf.js.', 'simplekitpdf'),
+            icon: 'media-document',
+            category: 'media',
+            keywords: [
+                __('pdf', 'simplekitpdf'),
+                __('document', 'simplekitpdf'),
+                __('embed', 'simplekitpdf')
+            ],
+            attributes: {
+                source: { type: 'string', default: 'media' },
+                attachmentId: { type: 'number', default: 0 },
+                pdfUrl: { type: 'string', default: '' },
+                fileName: { type: 'string', default: '' },
+                height: { type: 'number', default: defaultHeight },
+                heightMode: { type: 'string', default: 'fixed' },
+                showToolbar: { type: 'boolean', default: false },
+                allowDownload: { type: 'boolean', default: false }
+            },
+            supports: { html: false, align: false, anchor: true, className: true }
+        };
+
     function normalizeHost(host) {
         return String(host || '').toLowerCase().replace(/^www\./, '');
     }
@@ -69,6 +96,25 @@
                 __('The PDF must be hosted on this site (%s).', 'simplekitpdf'),
                 siteHost
             );
+        }
+
+        var site;
+        try {
+            site = new URL(siteUrl);
+        } catch (error) {
+            site = null;
+        }
+
+        if (site && site.protocol === 'https:' && parsed.protocol !== 'https:') {
+            return __('The PDF must use HTTPS.', 'simplekitpdf');
+        }
+
+        if (site && parsed.port !== site.port) {
+            return __('The PDF must be served from the same host and port.', 'simplekitpdf');
+        }
+
+        if (!/\.pdf$/i.test(parsed.pathname)) {
+            return __('The URL must point to a .pdf file.', 'simplekitpdf');
         }
 
         return '';
@@ -136,56 +182,7 @@
         return parts.join(' \u00b7 ');
     }
 
-    registerBlockType('simplekitpdf/pdf', {
-        apiVersion: 3,
-        title: __('Simple Kit PDF', 'simplekitpdf'),
-        description: __('Embeds a PDF file rendered with pdf.js.', 'simplekitpdf'),
-        icon: 'media-document',
-        category: 'media',
-        keywords: [
-            __('pdf', 'simplekitpdf'),
-            __('document', 'simplekitpdf'),
-            __('embed', 'simplekitpdf')
-        ],
-        attributes: {
-            source: {
-                type: 'string',
-                default: 'media'
-            },
-            attachmentId: {
-                type: 'number',
-                default: 0
-            },
-            pdfUrl: {
-                type: 'string',
-                default: ''
-            },
-            fileName: {
-                type: 'string',
-                default: ''
-            },
-            height: {
-                type: 'number',
-                default: defaultHeight
-            },
-            heightMode: {
-                type: 'string',
-                default: 'fixed'
-            },
-            showToolbar: {
-                type: 'boolean',
-                default: false
-            },
-            allowDownload: {
-                type: 'boolean',
-                default: false
-            }
-        },
-        supports: {
-            html: false,
-            align: false
-        },
-
+    var blockSettings = {
         edit: function (props) {
             var attributes = props.attributes;
             var height = attributes.height || defaultHeight;
@@ -204,7 +201,10 @@
                     }
                 }),
                 attributes.source === 'media'
-                    ? mediaControl(props)
+                    ? (attributes.pdfUrl
+                        ? mediaControl(props)
+                        : el('p', { className: 'simplekitpdf-media-hint' },
+                            __('Select the PDF using the block placeholder.', 'simplekitpdf')))
                     : el('div', null,
                         el(TextControl, {
                             label: __('PDF URL', 'simplekitpdf'),
@@ -356,5 +356,7 @@
         save: function () {
             return null;
         }
-    });
+    };
+
+    registerBlockType(meta.name, Object.assign({}, meta, blockSettings));
 })(window.wp);

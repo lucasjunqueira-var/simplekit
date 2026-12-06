@@ -1,0 +1,37 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "simplekitregistration/form",
+	"title": "Simple Kit Registration Form",
+	"category": "widgets",
+	"icon": "feedback",
+	"description": "Displays a registration form created in Simple Kit Registration.",
+	"keywords": [ "form", "registration", "signup", "inscrição" ],
+	"textdomain": "simplekitregistration",
+	"attributes": {
+		"form_id": {
+			"type": "number",
+			"default": 0
+		},
+		"code": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"html": false,
+		"anchor": true,
+		"align": [ "wide", "full" ],
+		"spacing": {
+			"margin": true,
+			"padding": true
+		},
+		"customClassName": true
+	},
+	"editorScript": "simplekitregistration-block",
+	"editorStyle": "simplekitregistration-editor",
+	"style": "simplekitregistration-frontend",
+	"viewScript": "simplekitregistration-frontend",
+	"render": "file:./render.php",
+	"example": {}
+}

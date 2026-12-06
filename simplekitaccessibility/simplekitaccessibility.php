@@ -3,7 +3,7 @@
  * Plugin Name: Simple Kit Accessibility
  * Plugin URI:  https://github.com/lucasjunqueira-var/simplekit
  * Description: Add reading tools to your pages and posts: text size, line spacing, letter spacing and high contrast.
- * Version:     1.4.0
+ * Version:     1.4.1
  * Requires at least: 6.8
  * Tested up to: 7.1
  * Requires PHP: 7.4
@@ -16,7 +16,8 @@
 
 defined('ABSPATH') or exit;
 
-define('SIMPLEKITACCESSIBILITY_VERSION', '1.4.0');
+define('SIMPLEKITACCESSIBILITY_VERSION', '1.4.1');
+define('SIMPLEKITACCESSIBILITY_API_VERSION', '1.1.0');
 define('SIMPLEKITACCESSIBILITY_PLUGIN_DIR', plugin_dir_path(__FILE__));
 define('SIMPLEKITACCESSIBILITY_PLUGIN_URL', plugin_dir_url(__FILE__));
 

@@ -121,13 +121,89 @@ function simplekitforms_delete_form_files($form_id) {
 // Allowed extension handling
 // ---------------------------------------------------------------------------
 /**
+ * Safe extensions used when a field does not define its own whitelist.
+ *
+ * @return array
+ */
+function simplekitforms_default_allowed_extensions() {
+    return [
+        'pdf',
+        'jpg',
+        'jpeg',
+        'png',
+        'gif',
+        'webp',
+        'txt',
+        'csv',
+        'doc',
+        'docx',
+        'xls',
+        'xlsx',
+        'ppt',
+        'pptx',
+        'zip',
+    ];
+}
+
+/**
+ * Extensions that are never accepted, even when explicitly listed.
+ *
+ * @return array
+ */
+function simplekitforms_blocked_extensions() {
+    return [
+        'php',
+        'php3',
+        'php4',
+        'php5',
+        'php7',
+        'php8',
+        'phtml',
+        'pht',
+        'phtm',
+        'phar',
+        'phps',
+        'cgi',
+        'pl',
+        'asp',
+        'aspx',
+        'jsp',
+        'jspx',
+        'shtml',
+        'war',
+        'py',
+        'rb',
+        'sh',
+        'bash',
+        'exe',
+        'com',
+        'bat',
+        'cmd',
+        'js',
+        'mjs',
+        'html',
+        'htm',
+        'xhtml',
+        'svg',
+        'htaccess',
+        'ini',
+        'conf',
+    ];
+}
+
+/**
  * Parse the field's allowed extensions string into a lowercased array.
- * An empty string means "any extension is accepted".
+ *
+ * An empty string now means the safe default list, not "any file type".
+ *
+ * @param string $allowed_ext Comma separated extensions.
+ * @return array
  */
 function simplekitforms_allowed_extensions($allowed_ext) {
-    $allowed_ext = (string) $allowed_ext;
-    if (trim($allowed_ext) === '') {
-        return [];
+    $allowed_ext = trim((string) $allowed_ext);
+
+    if ($allowed_ext === '') {
+        return simplekitforms_default_allowed_extensions();
     }
 
     $parts  = explode(',', $allowed_ext);
@@ -138,7 +214,10 @@ function simplekitforms_allowed_extensions($allowed_ext) {
             $result[] = $ext;
         }
     }
-    return array_values(array_unique($result));
+
+    $result = array_values(array_diff(array_unique($result), simplekitforms_blocked_extensions()));
+
+    return $result ?: simplekitforms_default_allowed_extensions();
 }
 
 // ---------------------------------------------------------------------------
@@ -256,8 +335,13 @@ function simplekitforms_store_uploaded_file($field, $file, $form_id, $entry_id) 
     }
 
     $extension = strtolower((string) pathinfo($original, PATHINFO_EXTENSION));
-    $allowed   = simplekitforms_allowed_extensions($field['allowed_ext'] ?? '');
-    if (!empty($allowed) && !in_array($extension, $allowed, true)) {
+    if ($extension === '' || in_array($extension, simplekitforms_blocked_extensions(), true)) {
+        /* translators: %s: field label. */
+        return new WP_Error('skf_upload_extension', sprintf(__('The file for "%s" has a type that is not allowed.', 'simplekitforms'), $label));
+    }
+
+    $allowed = simplekitforms_allowed_extensions($field['allowed_ext'] ?? '');
+    if (!in_array($extension, $allowed, true)) {
         /* translators: 1: field label, 2: comma separated list of allowed extensions. */
         return new WP_Error('skf_upload_extension', sprintf(__('The file for "%1$s" has a type that is not allowed. Allowed extensions: %2$s.', 'simplekitforms'), $label, implode(', ', $allowed)));
     }
@@ -286,11 +370,10 @@ function simplekitforms_store_uploaded_file($field, $file, $form_id, $entry_id) 
 
     add_filter('upload_dir', $redirect_dir);
 
-    // Size and type are validated above, so the core checks are disabled here.
+    // Keep WordPress core size/type validation enabled. The explicit
+    // whitelist above is an additional layer, not a replacement.
     $moved = wp_handle_upload($file, [
         'test_form' => false,
-        'test_size' => false,
-        'test_type' => false,
     ]);
 
     remove_filter('upload_dir', $redirect_dir);

@@ -1,334 +1,247 @@
 /**
- * Simple Kit Mailing - Gutenberg Blocks
- * "Simple Kit Mailing Collect", "Simple Kit Mailing Unsubscribe" and "Simple Kit Mailing Confirm" blocks
+ * Simple Kit Mailing - Gutenberg editor scripts.
+ *
+ * Metadata (title, description, attributes, supports, assets) comes from the
+ * three block.json files and is localized by PHP.
  */
-(function(wp) {
-    var el       = wp.element.createElement;
-    var register = wp.blocks.registerBlockType;
-    var __       = wp.i18n.__;
+(function (wp) {
+    'use strict';
+
+    var el                = wp.element.createElement;
+    var useEffect         = wp.element.useEffect;
+    var __                = wp.i18n.__;
+    var register          = wp.blocks.registerBlockType;
     var InspectorControls = wp.blockEditor.InspectorControls;
+    var useBlockProps     = wp.blockEditor.useBlockProps;
     var PanelBody         = wp.components.PanelBody;
     var TextControl       = wp.components.TextControl;
     var TextareaControl   = wp.components.TextareaControl;
     var SelectControl     = wp.components.SelectControl;
 
+    var data         = window.simplekitmailing_block_data || {};
+    var metadata     = data.metadata || {};
+    var lists        = data.lists || [];
+    var canCustomCss = !!data.canCustomCss;
+    var legacyCss    = data.legacyCss || {};
+
+    function normalizeCss(css) {
+        return String(css || '').replace(/\s+/g, '');
+    }
+
+    function isLegacyDefault(css, type) {
+        return !!legacyCss[type] && normalizeCss(css) === normalizeCss(legacyCss[type]);
+    }
+
+    function listOptions() {
+        var options = [{ label: __('-- Select list --', 'simplekitmailing'), value: '0' }];
+        for (var i = 0; i < lists.length; i++) {
+            options.push({ label: lists[i].label, value: String(lists[i].value) });
+        }
+        return options;
+    }
+
+    function customCssPanel(props, type) {
+        if (!canCustomCss) {
+            return null;
+        }
+
+        return el(PanelBody, { title: __('Custom CSS', 'simplekitmailing'), initialOpen: false },
+            el('p', { style: { color: '#646970', fontSize: '12px', fontStyle: 'italic', marginTop: 0 } },
+                __('Scoped to this block. The default styles are always loaded; use these rules to override them.', 'simplekitmailing')
+            ),
+            el(TextareaControl, {
+                label: __('CSS code', 'simplekitmailing'),
+                help: __('Enter CSS rules without <style> tags. @import and remote url() rules are removed.', 'simplekitmailing'),
+                value: props.attributes.custom_css || '',
+                onChange: function (value) {
+                    props.setAttributes({ custom_css: value });
+                },
+                rows: 20
+            })
+        );
+    }
+
+    function registerBlock(name, settings) {
+        var meta = metadata[name] || {};
+        register(name, Object.assign({}, meta, settings));
+    }
+
     // -----------------------------------------------------------------------
     // Block: Simple Kit Mailing Collect
     // -----------------------------------------------------------------------
-    register('simplekitmailing/collect', {
-        title:       __('Simple Kit Mailing Collect', 'simplekitmailing'),
-        description: __('Email collection form for newsletter signup.', 'simplekitmailing'),
-        icon:        'email-alt',
-        category:    'widgets',
-        attributes:  {
-            title: {
-                type:    'string',
-                default: __('Receive our news', 'simplekitmailing'),
-            },
-            list_id: {
-                type:    'integer',
-                default: 0,
-            },
-            custom_css: {
-                type:    'string',
-                default: '',
-            },
-        },
+    registerBlock('simplekitmailing/collect', {
+        edit: function (props) {
+            var blockProps = useBlockProps({ className: 'simplekitmailing-collect-block' });
+            var title      = props.attributes.title || __('Receive our news', 'simplekitmailing');
+            var listId     = String(props.attributes.list_id || 0);
+            var selected   = __('None', 'simplekitmailing');
 
-        edit: function(props) {
-            var title      = props.attributes.title;
-            var list_id    = props.attributes.list_id;
-            var custom_css = props.attributes.custom_css;
-
-            // Initialize custom_css with default if empty
-            if (!custom_css && simplekitmailing_block_data && simplekitmailing_block_data.default_collect_css) {
-                props.setAttributes({ custom_css: simplekitmailing_block_data.default_collect_css });
-                custom_css = simplekitmailing_block_data.default_collect_css;
+            for (var i = 0; i < lists.length; i++) {
+                if (String(lists[i].value) === listId) {
+                    selected = lists[i].label;
+                }
             }
 
-            function onChangeTitle(newTitle) {
-                props.setAttributes({ title: newTitle });
-            }
+            useEffect(function () {
+                if (props.attributes.custom_css && isLegacyDefault(props.attributes.custom_css, 'collect')) {
+                    props.setAttributes({ custom_css: '' });
+                }
+            }, [props.attributes.custom_css]);
 
-            function onChangeListId(newListId) {
-                props.setAttributes({ list_id: parseInt(newListId, 10) });
-            }
-
-            function onChangeCss(newCss) {
-                props.setAttributes({ custom_css: newCss });
-            }
-
-            // Build list selector options
-            var listOptions = [{ value: 0, label: __('Select a list', 'simplekitmailing') }];
-            if (simplekitmailing_block_data && simplekitmailing_block_data.lists) {
-                simplekitmailing_block_data.lists.forEach(function(list) {
-                    listOptions.push({ value: list.value, label: list.label });
-                });
-            }
-
-            // Determine selected list name for display
-            var selectedListName = __('None', 'simplekitmailing');
-            if (list_id > 0 && simplekitmailing_block_data && simplekitmailing_block_data.lists) {
-                simplekitmailing_block_data.lists.forEach(function(list) {
-                    if (list.value === list_id) {
-                        selectedListName = list.label;
-                    }
-                });
-            }
-
-            return el('div', { className: 'simplekitmailing-collect-block' },
+            return el('div', blockProps,
                 el('div', { style: { padding: '20px', border: '1px dashed #ccc', textAlign: 'center' } },
                     el('h3', {}, title),
                     el('p', { style: { color: '#888' } }, __('[Email signup form]', 'simplekitmailing')),
-                    el('p', { style: { color: '#888', fontSize: '12px' } },
-                        __('Checkbox: I agree with the terms', 'simplekitmailing')
-                    ),
-                    el('p', { style: { color: '#888', fontSize: '12px' } },
-                        __('Button: Subscribe', 'simplekitmailing')
-                    ),
+                    el('p', { style: { color: '#888', fontSize: '12px' } }, __('Checkbox: I agree with the terms', 'simplekitmailing')),
+                    el('p', { style: { color: '#888', fontSize: '12px' } }, __('Button: Subscribe', 'simplekitmailing')),
                     el('p', { style: { color: '#666', fontSize: '11px', marginTop: '10px' } },
-                        __('Target list:', 'simplekitmailing') + ' ' + selectedListName
+                        __('Target list:', 'simplekitmailing') + ' ' + selected
                     )
                 ),
                 el(InspectorControls, null,
                     el(PanelBody, { title: __('Settings', 'simplekitmailing'), initialOpen: true },
                         el(TextControl, {
-                            label:   __('Block title', 'simplekitmailing'),
-                            value:   title,
-                            onChange: onChangeTitle,
+                            label: __('Block title', 'simplekitmailing'),
+                            help: __('Leave empty to use the text configured for the list.', 'simplekitmailing'),
+                            value: props.attributes.title || '',
+                            onChange: function (value) {
+                                props.setAttributes({ title: value });
+                            }
                         }),
                         el(SelectControl, {
-                            label:   __('Target list', 'simplekitmailing'),
-                            value:   list_id,
-                            options: listOptions,
-                            onChange: onChangeListId,
+                            label: __('Target list', 'simplekitmailing'),
+                            value: listId,
+                            options: listOptions(),
+                            onChange: function (value) {
+                                props.setAttributes({ list_id: parseInt(value, 10) || 0 });
+                            }
                         })
                     ),
-                    el(PanelBody, { title: __('Custom CSS', 'simplekitmailing'), initialOpen: false },
-                        el(TextareaControl, {
-                            label:   __('CSS code', 'simplekitmailing'),
-                            help:    __('Customize the block appearance with CSS. Leave empty to use default styles.', 'simplekitmailing'),
-                            value:   custom_css,
-                            onChange: onChangeCss,
-                            rows:    20,
-                        })
-                    )
+                    customCssPanel(props, 'collect')
                 )
             );
         },
 
-        save: function() {
-            // Rendered via PHP (render_callback)
+        save: function () {
             return null;
-        },
+        }
     });
 
     // -----------------------------------------------------------------------
     // Block: Simple Kit Mailing Unsubscribe
     // -----------------------------------------------------------------------
-    register('simplekitmailing/unsubscribe', {
-        title:       __('Simple Kit Mailing Unsubscribe', 'simplekitmailing'),
-        description: __('Email unsubscribe block. Should be placed on the page configured in Simple Kit Mailing > Settings.', 'simplekitmailing'),
-        icon:        'no',
-        category:    'widgets',
-        attributes:  {
-            title: {
-                type:    'string',
-                default: __('Unsubscribe email', 'simplekitmailing'),
-            },
-            message: {
-                type:    'string',
-                default: __('Your email has been removed from our mailing list.', 'simplekitmailing'),
-            },
-            error_message: {
-                type:    'string',
-                default: __('The email address was not found in our mailing list.', 'simplekitmailing'),
-            },
-            custom_css: {
-                type:    'string',
-                default: '',
-            },
-        },
+    registerBlock('simplekitmailing/unsubscribe', {
+        edit: function (props) {
+            var blockProps = useBlockProps({ className: 'simplekitmailing-unsubscribe-block' });
+            var title      = props.attributes.title || __('Unsubscribe email', 'simplekitmailing');
 
-        edit: function(props) {
-            var title         = props.attributes.title;
-            var message       = props.attributes.message;
-            var error_message = props.attributes.error_message;
-            var custom_css    = props.attributes.custom_css;
+            useEffect(function () {
+                if (props.attributes.custom_css && isLegacyDefault(props.attributes.custom_css, 'unsubscribe')) {
+                    props.setAttributes({ custom_css: '' });
+                }
+            }, [props.attributes.custom_css]);
 
-            // Initialize custom_css with default if empty
-            if (!custom_css && simplekitmailing_block_data && simplekitmailing_block_data.default_unsubscribe_css) {
-                props.setAttributes({ custom_css: simplekitmailing_block_data.default_unsubscribe_css });
-                custom_css = simplekitmailing_block_data.default_unsubscribe_css;
-            }
-
-            function onChangeTitle(newTitle) {
-                props.setAttributes({ title: newTitle });
-            }
-
-            function onChangeMessage(newMessage) {
-                props.setAttributes({ message: newMessage });
-            }
-
-            function onChangeError(newMessage) {
-                props.setAttributes({ error_message: newMessage });
-            }
-
-            function onChangeCss(newCss) {
-                props.setAttributes({ custom_css: newCss });
-            }
-
-            return el('div', { className: 'simplekitmailing-unsubscribe-block' },
+            return el('div', blockProps,
                 el('div', { style: { padding: '20px', border: '1px dashed #ccc', textAlign: 'center' } },
                     el('h3', {}, title),
-                    el('p', { style: { color: '#888' } }, __('[Unsubscribe block - processes ?em=email parameter]', 'simplekitmailing'))
+                    el('p', { style: { color: '#888' } },
+                        __('[Unsubscribe block - processes the signed link from the email]', 'simplekitmailing')
+                    )
                 ),
                 el(InspectorControls, null,
                     el(PanelBody, { title: __('Settings', 'simplekitmailing'), initialOpen: true },
                         el(TextControl, {
-                            label:   __('Block title', 'simplekitmailing'),
-                            value:   title,
-                            onChange: onChangeTitle,
+                            label: __('Block title', 'simplekitmailing'),
+                            value: props.attributes.title || '',
+                            onChange: function (value) {
+                                props.setAttributes({ title: value });
+                            }
                         }),
                         el(TextareaControl, {
-                            label:   __('Confirmation message', 'simplekitmailing'),
-                            value:   message,
-                            onChange: onChangeMessage,
+                            label: __('Confirmation message', 'simplekitmailing'),
+                            value: props.attributes.message || '',
+                            onChange: function (value) {
+                                props.setAttributes({ message: value });
+                            }
                         }),
                         el(TextareaControl, {
-                            label:   __('Error message', 'simplekitmailing'),
-                            help:    __('Shown when the email address is not found in the mailing list.', 'simplekitmailing'),
-                            value:   error_message,
-                            onChange: onChangeError,
+                            label: __('Error message', 'simplekitmailing'),
+                            help: __('Shown when the email address is not found in the mailing list.', 'simplekitmailing'),
+                            value: props.attributes.error_message || '',
+                            onChange: function (value) {
+                                props.setAttributes({ error_message: value });
+                            }
                         })
                     ),
-                    el(PanelBody, { title: __('Custom CSS', 'simplekitmailing'), initialOpen: false },
-                        el(TextareaControl, {
-                            label:   __('CSS code', 'simplekitmailing'),
-                            help:    __('Customize the block appearance with CSS. Leave empty to use default styles.', 'simplekitmailing'),
-                            value:   custom_css,
-                            onChange: onChangeCss,
-                            rows:    20,
-                        })
-                    )
+                    customCssPanel(props, 'unsubscribe')
                 )
             );
         },
 
-        save: function() {
-            // Rendered via PHP (render_callback)
+        save: function () {
             return null;
-        },
+        }
     });
 
     // -----------------------------------------------------------------------
     // Block: Simple Kit Mailing Confirm (double opt-in)
     // -----------------------------------------------------------------------
-    register('simplekitmailing/confirm', {
-        title:       __('Simple Kit Mailing Confirm', 'simplekitmailing'),
-        description: __('Subscription confirmation block for double opt-in. Should be placed on the page configured in Simple Kit Mailing > Settings.', 'simplekitmailing'),
-        icon:        'yes',
-        category:    'widgets',
-        attributes:  {
-            title: {
-                type:    'string',
-                default: __('Confirm your subscription', 'simplekitmailing'),
-            },
-            success_message: {
-                type:    'string',
-                default: __('Your email has been confirmed! You are now subscribed to our mailing list.', 'simplekitmailing'),
-            },
-            error_message: {
-                type:    'string',
-                default: __('Invalid or expired confirmation link. Please try registering again.', 'simplekitmailing'),
-            },
-            removed_message: {
-                type:    'string',
-                default: __('This email is in our removed list and cannot be subscribed.', 'simplekitmailing'),
-            },
-            custom_css: {
-                type:    'string',
-                default: '',
-            },
-        },
+    registerBlock('simplekitmailing/confirm', {
+        edit: function (props) {
+            var blockProps = useBlockProps({ className: 'simplekitmailing-confirm-block' });
+            var title      = props.attributes.title || __('Confirm your subscription', 'simplekitmailing');
 
-        edit: function(props) {
-            var title           = props.attributes.title;
-            var success_message = props.attributes.success_message;
-            var error_message   = props.attributes.error_message;
-            var removed_message = props.attributes.removed_message;
-            var custom_css      = props.attributes.custom_css;
+            useEffect(function () {
+                if (props.attributes.custom_css && isLegacyDefault(props.attributes.custom_css, 'confirm')) {
+                    props.setAttributes({ custom_css: '' });
+                }
+            }, [props.attributes.custom_css]);
 
-            // Initialize custom_css with default if empty
-            if (!custom_css && simplekitmailing_block_data && simplekitmailing_block_data.default_confirm_css) {
-                props.setAttributes({ custom_css: simplekitmailing_block_data.default_confirm_css });
-                custom_css = simplekitmailing_block_data.default_confirm_css;
-            }
-
-            function onChangeTitle(newTitle) {
-                props.setAttributes({ title: newTitle });
-            }
-
-            function onChangeSuccess(newMessage) {
-                props.setAttributes({ success_message: newMessage });
-            }
-
-            function onChangeError(newMessage) {
-                props.setAttributes({ error_message: newMessage });
-            }
-
-            function onChangeRemoved(newMessage) {
-                props.setAttributes({ removed_message: newMessage });
-            }
-
-            function onChangeCss(newCss) {
-                props.setAttributes({ custom_css: newCss });
-            }
-
-            return el('div', { className: 'simplekitmailing-confirm-block' },
+            return el('div', blockProps,
                 el('div', { style: { padding: '20px', border: '1px dashed #ccc', textAlign: 'center' } },
                     el('h3', {}, title),
-                    el('p', { style: { color: '#888' } }, __('[Confirmation block - processes ?sm_email, ?sm_code, ?list_id parameters]', 'simplekitmailing'))
+                    el('p', { style: { color: '#888' } },
+                        __('[Confirmation block - shows a confirmation button for the signed link from the email]', 'simplekitmailing')
+                    )
                 ),
                 el(InspectorControls, null,
                     el(PanelBody, { title: __('Settings', 'simplekitmailing'), initialOpen: true },
                         el(TextControl, {
-                            label:   __('Block title', 'simplekitmailing'),
-                            value:   title,
-                            onChange: onChangeTitle,
+                            label: __('Block title', 'simplekitmailing'),
+                            value: props.attributes.title || '',
+                            onChange: function (value) {
+                                props.setAttributes({ title: value });
+                            }
                         }),
                         el(TextareaControl, {
-                            label:   __('Success message', 'simplekitmailing'),
-                            value:   success_message,
-                            onChange: onChangeSuccess,
+                            label: __('Success message', 'simplekitmailing'),
+                            value: props.attributes.success_message || '',
+                            onChange: function (value) {
+                                props.setAttributes({ success_message: value });
+                            }
                         }),
                         el(TextareaControl, {
-                            label:   __('Error message', 'simplekitmailing'),
-                            value:   error_message,
-                            onChange: onChangeError,
+                            label: __('Error message', 'simplekitmailing'),
+                            value: props.attributes.error_message || '',
+                            onChange: function (value) {
+                                props.setAttributes({ error_message: value });
+                            }
                         }),
                         el(TextareaControl, {
-                            label:   __('Removed message', 'simplekitmailing'),
-                            value:   removed_message,
-                            onChange: onChangeRemoved,
+                            label: __('Removed message', 'simplekitmailing'),
+                            value: props.attributes.removed_message || '',
+                            onChange: function (value) {
+                                props.setAttributes({ removed_message: value });
+                            }
                         })
                     ),
-                    el(PanelBody, { title: __('Custom CSS', 'simplekitmailing'), initialOpen: false },
-                        el(TextareaControl, {
-                            label:   __('CSS code', 'simplekitmailing'),
-                            help:    __('Customize the block appearance with CSS. Leave empty to use default styles.', 'simplekitmailing'),
-                            value:   custom_css,
-                            onChange: onChangeCss,
-                            rows:    20,
-                        })
-                    )
+                    customCssPanel(props, 'confirm')
                 )
             );
         },
 
-        save: function() {
-            // Rendered via PHP (render_callback)
+        save: function () {
             return null;
-        },
+        }
     });
-})(window.wp);
+}(window.wp));

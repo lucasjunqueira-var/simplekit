@@ -470,7 +470,7 @@ function simplekitregistration_render_field_row($index, $field) {
                 </label>
                 <label style="display:block;margin-top:4px;"><?php esc_html_e('Allowed extensions', 'simplekitregistration'); ?>:
                     <input type="text" name="skr_fields[<?php echo (int) $index; ?>][allowed_ext]" value="<?php echo esc_attr($allowed_ext); ?>" class="regular-text" placeholder="pdf, jpg, png">
-                    <span class="description"><?php esc_html_e('Comma separated list. Leave empty to accept any file type.', 'simplekitregistration'); ?></span>
+                    <span class="description"><?php esc_html_e('Comma separated list. Leave empty to accept any type except executable and script files, which are always rejected.', 'simplekitregistration'); ?></span>
                 </label>
             <?php endif; ?>
 

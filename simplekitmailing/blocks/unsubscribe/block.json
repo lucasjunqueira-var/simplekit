@@ -1,0 +1,38 @@
+{
+    "$schema": "https://schemas.wp.org/trunk/block.json",
+    "apiVersion": 3,
+    "name": "simplekitmailing/unsubscribe",
+    "title": "Simple Kit Mailing Unsubscribe",
+    "category": "widgets",
+    "icon": "no",
+    "description": "Email unsubscribe block. Should be placed on the page configured in Simple Kit Mailing > Settings.",
+    "keywords": ["email", "unsubscribe", "mailing"],
+    "textdomain": "simplekitmailing",
+    "attributes": {
+        "title": {
+            "type": "string",
+            "default": ""
+        },
+        "message": {
+            "type": "string",
+            "default": ""
+        },
+        "error_message": {
+            "type": "string",
+            "default": ""
+        },
+        "custom_css": {
+            "type": "string",
+            "default": ""
+        }
+    },
+    "supports": {
+        "html": false,
+        "anchor": true,
+        "className": true,
+        "align": ["wide", "full"]
+    },
+    "editorScript": "simplekitmailing-block",
+    "style": "simplekitmailing-frontend",
+    "render": "file:./render.php"
+}

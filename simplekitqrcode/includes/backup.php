@@ -44,6 +44,21 @@ function simplekitqrcode_validate_backup($data) {
 }
 
 // ---------------------------------------------------------------------------
+// Backup: columns accepted from a backup file
+// ---------------------------------------------------------------------------
+function simplekitqrcode_backup_columns() {
+    return [
+        'id'           => '%d',
+        'post_id'      => '%d',
+        'post_title'   => '%s',
+        'post_url'     => '%s',
+        'access_count' => '%d',
+        'created_at'   => '%s',
+        'last_access'  => '%s',
+    ];
+}
+
+// ---------------------------------------------------------------------------
 // Backup: import data from a validated backup array
 // ---------------------------------------------------------------------------
 function simplekitqrcode_import_backup($data) {
@@ -54,27 +69,129 @@ function simplekitqrcode_import_backup($data) {
     }
 
     $table_stats = $wpdb->prefix . 'qr_code_stats';
+    $columns     = simplekitqrcode_backup_columns();
 
-    if (isset($data['tables']['qr_code_stats']) && is_array($data['tables']['qr_code_stats'])) {
-        // Clear existing data
-        $wpdb->query($wpdb->prepare("TRUNCATE TABLE %i", $table_stats));
+    $rows = isset($data['tables']['qr_code_stats']) && is_array($data['tables']['qr_code_stats'])
+        ? $data['tables']['qr_code_stats']
+        : [];
 
-        // Insert backup rows
-        foreach ($data['tables']['qr_code_stats'] as $row) {
-            // data must be inserted on custom plugin table
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-            $wpdb->insert($table_stats, $row);
+    // Clear existing data
+    // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+    $truncated = $wpdb->query($wpdb->prepare("TRUNCATE TABLE %i", $table_stats));
+    if (false === $truncated) {
+        return false;
+    }
+
+    foreach ($rows as $row) {
+        if (!is_array($row)) {
+            continue;
         }
+
+        // Only the known columns may reach the INSERT: $wpdb->insert() escapes
+        // values, but not column identifiers taken from an untrusted JSON file.
+        $row = array_intersect_key($row, $columns);
+
+        $post_id = isset($row['post_id']) ? absint($row['post_id']) : 0;
+        if (!$post_id) {
+            continue;
+        }
+        $row['post_id'] = $post_id;
+
+        $row['id'] = isset($row['id']) ? absint($row['id']) : 0;
+        if (!$row['id']) {
+            unset($row['id']);
+        }
+
+        $row['post_title'] = isset($row['post_title']) && is_scalar($row['post_title'])
+            ? sanitize_text_field((string) $row['post_title'])
+            : '';
+        $row['post_url'] = isset($row['post_url']) && is_scalar($row['post_url'])
+            ? esc_url_raw((string) $row['post_url'])
+            : '';
+        $row['access_count'] = isset($row['access_count']) ? absint($row['access_count']) : 0;
+        $row['created_at'] = isset($row['created_at']) && is_scalar($row['created_at']) && '' !== $row['created_at']
+            ? sanitize_text_field((string) $row['created_at'])
+            : current_time('mysql');
+
+        if (isset($row['last_access']) && is_scalar($row['last_access']) && '' !== $row['last_access']) {
+            $row['last_access'] = sanitize_text_field((string) $row['last_access']);
+        } else {
+            unset($row['last_access']);
+        }
+
+        $format = [];
+        foreach (array_keys($row) as $column) {
+            $format[] = $columns[$column];
+        }
+
+        // data must be inserted on custom plugin table
+        // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+        $wpdb->insert($table_stats, $row, $format);
+    }
+
+    // The import replaces every row, so both the stats list and the per-post
+    // existence caches must be invalidated.
+    if (function_exists('wp_cache_flush_group')) {
+        wp_cache_flush_group('simplekitqrcode');
+    } else {
+        wp_cache_delete('simplekitqrcode_stats', 'simplekitqrcode');
     }
 
     return true;
 }
 
 // ---------------------------------------------------------------------------
-// Backup: get uploads directory path
+// Backup: restore the JSON file left in uploads by a previous deactivation
+// ---------------------------------------------------------------------------
+function simplekitqrcode_import_from_backup_file() {
+    $filepath = simplekitqrcode_backup_file_path();
+    if ('' === $filepath || !is_readable($filepath)) {
+        return false;
+    }
+
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+    $contents = file_get_contents($filepath);
+    if (false === $contents || '' === $contents) {
+        return false;
+    }
+
+    $data = json_decode($contents, true);
+    if (JSON_ERROR_NONE !== json_last_error() || !simplekitqrcode_validate_backup($data)) {
+        return false;
+    }
+
+    return simplekitqrcode_import_backup($data);
+}
+
+// ---------------------------------------------------------------------------
+// Backup: persist the JSON payload to the uploads directory
+// ---------------------------------------------------------------------------
+function simplekitqrcode_write_backup($json) {
+    if (!is_string($json) || '' === $json) {
+        return false;
+    }
+
+    $filepath = simplekitqrcode_backup_file_path();
+    if ('' === $filepath) {
+        return false;
+    }
+
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+    $written = file_put_contents($filepath, $json, LOCK_EX);
+
+    return false !== $written && strlen($json) === $written;
+}
+
+// ---------------------------------------------------------------------------
+// Backup: get uploads directory path (empty string when uploads is unusable)
 // ---------------------------------------------------------------------------
 function simplekitqrcode_backup_file_path() {
     $upload_dir = wp_upload_dir();
+
+    if (!empty($upload_dir['error']) || empty($upload_dir['basedir'])) {
+        return '';
+    }
+
     return trailingslashit($upload_dir['basedir']) . 'simplekitqrcode-backup.json';
 }
 
@@ -94,12 +211,10 @@ function simplekitqrcode_page_backup() {
     if (isset($_POST['action']) && $_POST['action'] === 'export_backup'
         && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'] ?? '')), 'simplekitqrcode_backup_export')
     ) {
-        $data    = simplekitqrcode_export_backup();
-        $json    = wp_json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-        $filepath = simplekitqrcode_backup_file_path();
+        $data = simplekitqrcode_export_backup();
+        $json = wp_json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
 
-        $written = file_put_contents($filepath, $json);
-        if ($written === false) {
+        if (false === $json || !simplekitqrcode_write_backup($json)) {
             $msg  = __('Failed to write backup file to the uploads directory.', 'simplekitqrcode');
             $type = 'error';
         } else {
@@ -116,15 +231,23 @@ function simplekitqrcode_page_backup() {
     if (isset($_POST['action']) && $_POST['action'] === 'import_backup'
         && wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['_wpnonce'] ?? '')), 'simplekitqrcode_backup_import')
     ) {
-        if (!isset($_FILES['backup_file']['error']) || $_FILES['backup_file']['error'] !== UPLOAD_ERR_OK) {
+        // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- File paths must not be passed through sanitize_text_field().
+        $tmp_path     = isset($_FILES['backup_file']['tmp_name']) ? $_FILES['backup_file']['tmp_name'] : '';
+        $upload_error = isset($_FILES['backup_file']['error']) ? (int) $_FILES['backup_file']['error'] : UPLOAD_ERR_NO_FILE;
+        $file_size    = (is_string($tmp_path) && '' !== $tmp_path) ? filesize($tmp_path) : false;
+
+        if (UPLOAD_ERR_OK !== $upload_error || !is_string($tmp_path) || '' === $tmp_path || !is_uploaded_file($tmp_path)) {
             $msg  = __('Error uploading the backup file.', 'simplekitqrcode');
             $type = 'error';
+        } elseif (false === $file_size || $file_size > 2 * MB_IN_BYTES) {
+            $msg  = __('The backup file is too large.', 'simplekitqrcode');
+            $type = 'error';
         } else {
-            $tmp_path = isset($_FILES['backup_file']['tmp_name']) ? sanitize_text_field(wp_unslash($_FILES['backup_file']['tmp_name'])) : '';
+            // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
             $contents = file_get_contents($tmp_path);
             $data     = json_decode($contents, true);
 
-            if (!simplekitqrcode_validate_backup($data)) {
+            if (JSON_ERROR_NONE !== json_last_error() || !simplekitqrcode_validate_backup($data)) {
                 $msg  = __('Invalid backup file. The file structure does not match the expected format.', 'simplekitqrcode');
                 $type = 'error';
             } else {
@@ -192,7 +315,7 @@ function simplekitqrcode_page_backup() {
 // ---------------------------------------------------------------------------
 add_action('admin_post_simplekitqrcode_download_backup', 'simplekitqrcode_download_backup_handler');
 function simplekitqrcode_download_backup_handler() {
-    if (!isset($_GET['_wpnonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'])), 'simplekitqrcode_download_backup')) {
+    if (!isset($_GET['_wpnonce']) || !is_scalar($_GET['_wpnonce']) || !wp_verify_nonce(sanitize_text_field(wp_unslash($_GET['_wpnonce'])), 'simplekitqrcode_download_backup')) {
         wp_die(esc_html__('Access denied.', 'simplekitqrcode'));
     }
 
@@ -201,12 +324,15 @@ function simplekitqrcode_download_backup_handler() {
     }
 
     $filepath = simplekitqrcode_backup_file_path();
-
-    if (!file_exists($filepath)) {
+    if ('' === $filepath || !file_exists($filepath)) {
         wp_die(esc_html__('Backup file not found. Please generate a new backup.', 'simplekitqrcode'));
     }
 
+    // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
     $json = file_get_contents($filepath);
+    if (false === $json) {
+        wp_die(esc_html__('Could not read the backup file.', 'simplekitqrcode'));
+    }
 
     while (ob_get_level()) {
         ob_end_clean();
@@ -217,6 +343,6 @@ function simplekitqrcode_download_backup_handler() {
     header('Content-Length: ' . strlen($json));
     header('Pragma: no-cache');
     header('Expires: 0');
-    echo wp_json_encode(json_decode($json, true));
+    echo $json; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Raw JSON download.
     exit;
 }

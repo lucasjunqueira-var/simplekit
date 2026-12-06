@@ -14,12 +14,44 @@ function simplekitregistration_register_rest_submit() {
     ]);
 }
 
+/**
+ * Per-IP/per-form throttle for public submissions.
+ *
+ * @param int $form_id Form ID.
+ * @return bool
+ */
+function simplekitregistration_submission_is_allowed($form_id) {
+    /**
+     * Throttle window in seconds. Zero disables the throttle.
+     *
+     * @param int $seconds Seconds between two submissions.
+     * @param int $form_id Form ID.
+     */
+    $window = (int) apply_filters('simplekitregistration_submission_interval', 10, $form_id);
+    if ($window <= 0) {
+        return true;
+    }
+
+    $key = 'skr_submit_' . md5(simplekitregistration_get_client_ip() . '|' . (int) $form_id);
+    if (get_transient($key)) {
+        return false;
+    }
+
+    set_transient($key, 1, $window);
+
+    return true;
+}
+
 function simplekitregistration_rest_submit($request) {
     $form_id = (int) $request->get_param('form_id');
     $nonce   = (string) $request->get_param('nonce');
 
     if (!wp_verify_nonce($nonce, 'simplekitregistration_submit_nonce')) {
         return new WP_Error('invalid_nonce', __('Invalid request. Please reload the page and try again.', 'simplekitregistration'), ['status' => 403]);
+    }
+
+    if (!simplekitregistration_submission_is_allowed($form_id)) {
+        return new WP_Error('too_many_requests', __('Please wait a moment before sending another response.', 'simplekitregistration'), ['status' => 429]);
     }
 
     $form = simplekitregistration_get_form($form_id);
@@ -66,9 +98,13 @@ function simplekitregistration_ajax_submit() {
     check_ajax_referer('simplekitregistration_submit_nonce', 'nonce');
 
     $form_id = isset($_POST['form_id']) ? (int) $_POST['form_id'] : 0;
-    $form    = simplekitregistration_get_form($form_id);
+    $form = simplekitregistration_get_form($form_id);
     if (!$form) {
         wp_send_json_error(['messages' => [__('Form not found.', 'simplekitregistration')]]);
+    }
+
+    if (!simplekitregistration_submission_is_allowed($form_id)) {
+        wp_send_json_error(['messages' => [__('Please wait a moment before sending another response.', 'simplekitregistration')]]);
     }
 
     // phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce verified by check_ajax_referer above.
@@ -100,6 +136,21 @@ function simplekitregistration_ajax_submit() {
  * @return array|WP_Error ['message' => string] on success.
  */
 function simplekitregistration_process_submission($form, $params, $files) {
+    /**
+     * Allow integrations (captcha, honeypot, content rules) to reject a
+     * submission before anything is stored.
+     *
+     * @param true|WP_Error $validated Validation result.
+     * @param object        $form      Form row.
+     * @param array         $params    Scalar values.
+     * @param array         $files     $_FILES style array.
+     */
+    $validated = apply_filters('simplekitregistration_validate_submission', true, $form, $params, $files);
+
+    if (is_wp_error($validated)) {
+        return $validated;
+    }
+
     $fields = json_decode($form->fields_json, true) ?: [];
     $data   = [];
     $errors = [];

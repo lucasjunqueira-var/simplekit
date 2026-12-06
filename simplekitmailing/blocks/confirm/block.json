@@ -1,0 +1,42 @@
+{
+    "$schema": "https://schemas.wp.org/trunk/block.json",
+    "apiVersion": 3,
+    "name": "simplekitmailing/confirm",
+    "title": "Simple Kit Mailing Confirm",
+    "category": "widgets",
+    "icon": "yes",
+    "description": "Subscription confirmation block for double opt-in. Should be placed on the page configured in Simple Kit Mailing > Settings.",
+    "keywords": ["email", "confirm", "double opt-in", "mailing"],
+    "textdomain": "simplekitmailing",
+    "attributes": {
+        "title": {
+            "type": "string",
+            "default": ""
+        },
+        "success_message": {
+            "type": "string",
+            "default": ""
+        },
+        "error_message": {
+            "type": "string",
+            "default": ""
+        },
+        "removed_message": {
+            "type": "string",
+            "default": ""
+        },
+        "custom_css": {
+            "type": "string",
+            "default": ""
+        }
+    },
+    "supports": {
+        "html": false,
+        "anchor": true,
+        "className": true,
+        "align": ["wide", "full"]
+    },
+    "editorScript": "simplekitmailing-block",
+    "style": "simplekitmailing-frontend",
+    "render": "file:./render.php"
+}

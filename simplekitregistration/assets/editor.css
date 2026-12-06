@@ -1,0 +1,33 @@
+/* Simple Kit Registration - block editor preview styles */
+
+.wp-block-simplekitregistration-form .skr-editor-card,
+.wp-block-simplekitregistration-access .skr-editor-card {
+	border: 1px dashed #72aee6;
+	border-radius: 4px;
+	background: #f0f6fc;
+	padding: 20px;
+}
+
+.wp-block-simplekitregistration-form .skr-editor-card p,
+.wp-block-simplekitregistration-access .skr-editor-card p {
+	margin: 0 0 5px 0;
+}
+
+.wp-block-simplekitregistration-form .skr-editor-meta,
+.wp-block-simplekitregistration-access .skr-editor-meta {
+	color: #666;
+	font-size: 12px;
+}
+
+.wp-block-simplekitregistration-form .skr-editor-hint,
+.wp-block-simplekitregistration-access .skr-editor-hint {
+	color: #888;
+	font-size: 12px;
+	font-style: italic;
+	margin: 5px 0 0 0;
+}
+
+.wp-block-simplekitregistration-form .components-notice,
+.wp-block-simplekitregistration-access .components-notice {
+	margin: 0 0 12px 0;
+}

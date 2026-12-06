@@ -3,16 +3,112 @@
  *
  * Loaded on demand by assets/frontend.js.
  *
- * IMPORTANT: the import order below matters. Both files are self-contained
- * bundles; `pdf.mjs` publishes the API on `globalThis.pdfjsLib` when it is
- * evaluated, and `pdf_viewer.mjs` destructures that global at evaluation time.
- * Importing pdf.mjs first guarantees the global exists before the viewer
- * components module runs.
+ * The pdf.js bundles are imported dynamically from the URLs sent by the server
+ * instead of relative static imports. That allows the plugin to serve them
+ * through serve-pdfjs.php, which forces a JavaScript MIME type: several hosts
+ * answer ".mjs" requests with "Content-Type: text/plain" and the browser then
+ * refuses to evaluate them as modules ("disallowed MIME type" error).
+ *
+ * IMPORTANT: the import order matters. Both files are self-contained bundles;
+ * `pdf.mjs` publishes the API on `globalThis.pdfjsLib` when it is evaluated,
+ * and `pdf_viewer.mjs` reads that global at evaluation time. Importing pdf.mjs
+ * first guarantees the global exists before the viewer components module runs.
  */
-import * as pdfjsLib from './pdfjs/build/pdf.mjs';
-import { PDFViewer, EventBus, PDFLinkService } from './pdfjs/web/pdf_viewer.mjs';
 
 var instances = new WeakMap();
+var modulesPromise = null;
+
+/**
+ * Builds an ordered, de-duplicated list of candidate URLs for one bundle: the
+ * URL sent by the server first, then the plain bundled path. The second entry
+ * keeps the viewer working when the asset handler is unreachable (blocked by a
+ * security rule, for example) but the server already serves ".mjs" correctly.
+ *
+ * @param {string} preferred Localized URL.
+ * @param {string} fallback  Bundled path relative to assets/pdfjs/.
+ * @return {string[]}
+ */
+function candidateUrls(preferred, fallback) {
+    var urls = [];
+
+    if (preferred) {
+        urls.push(preferred);
+    }
+    if (fallback && urls.indexOf(fallback) === -1) {
+        urls.push(fallback);
+    }
+
+    return urls;
+}
+
+/**
+ * Resolves the module URLs, falling back to the bundled paths when the server
+ * did not localize them (older cached pages, for example).
+ *
+ * @param {Object} config Localized configuration.
+ * @return {{pdf: string[], viewer: string[]}}
+ */
+function moduleUrls(config) {
+    var base = config && config.assetsUrl ? config.assetsUrl : '';
+
+    return {
+        pdf: candidateUrls(config && config.pdfModuleUrl, base ? base + 'build/pdf.mjs' : ''),
+        viewer: candidateUrls(config && config.pdfViewerModuleUrl, base ? base + 'web/pdf_viewer.mjs' : '')
+    };
+}
+
+/**
+ * Imports the first URL that works, moving to the next one on failure.
+ *
+ * @param {string[]} urls Candidate URLs.
+ * @param {number}   index Current position.
+ * @return {Promise<Object>}
+ */
+function importWithFallback(urls, index) {
+    index = index || 0;
+
+    if (!urls.length || index >= urls.length) {
+        return Promise.reject(new Error('No pdf.js module URL available.'));
+    }
+
+    return import(urls[index]).catch(function (error) {
+        if (index + 1 >= urls.length) {
+            throw error;
+        }
+        return importWithFallback(urls, index + 1);
+    });
+}
+
+/**
+ * Imports the pdf.js bundles once per page.
+ *
+ * @param {Object} config Localized configuration.
+ * @return {Promise<Object>}
+ */
+function loadModules(config) {
+    if (modulesPromise) {
+        return modulesPromise;
+    }
+
+    var urls = moduleUrls(config);
+
+    modulesPromise = importWithFallback(urls.pdf).then(function (pdfjsLib) {
+        return importWithFallback(urls.viewer).then(function (viewerComponents) {
+            return {
+                pdfjsLib: pdfjsLib,
+                PDFViewer: viewerComponents.PDFViewer,
+                EventBus: viewerComponents.EventBus,
+                PDFLinkService: viewerComponents.PDFLinkService
+            };
+        });
+    }).catch(function (error) {
+        // Allow a later attempt (for example after a network hiccup).
+        modulesPromise = null;
+        throw error;
+    });
+
+    return modulesPromise;
+}
 
 /**
  * Initializes one viewer inside a block container. Repeated calls for the same
@@ -29,7 +125,9 @@ export function initViewer(container, config) {
         return instances.get(container);
     }
 
-    var promise = createViewer(container, config);
+    var promise = loadModules(config).then(function (modules) {
+        return createViewer(container, config, modules);
+    });
     instances.set(container, promise);
     return promise;
 }
@@ -51,11 +149,15 @@ function setStatus(container, message) {
     status.textContent = message;
 }
 
-async function createViewer(container, config) {
+async function createViewer(container, config, modules) {
     var url = container.getAttribute('data-pdf-url') || '';
     var scrollEl = container.querySelector('.simplekitpdf-scroll');
     var viewerEl = container.querySelector('.simplekitpdf-viewer');
     var messages = strings(config);
+    var pdfjsLib = modules.pdfjsLib;
+    var EventBus = modules.EventBus;
+    var PDFLinkService = modules.PDFLinkService;
+    var PDFViewer = modules.PDFViewer;
 
     if (!url || !scrollEl || !viewerEl) {
         setStatus(container, messages.pdfError || 'The PDF file could not be loaded.');
@@ -64,6 +166,8 @@ async function createViewer(container, config) {
 
     if (config.workerUrl) {
         pdfjsLib.GlobalWorkerOptions.workerSrc = config.workerUrl;
+    } else if (config.assetsUrl) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = config.assetsUrl + 'build/pdf.worker.mjs';
     }
 
     var eventBus = new EventBus();
@@ -101,10 +205,23 @@ async function createViewer(container, config) {
     setupResizeHandling(viewer, scrollEl, state);
 
     try {
-        var loadingTask = pdfjsLib.getDocument({
+        var documentOptions = {
             url: url,
-            isEvalSupported: false
-        });
+            isEvalSupported: false,
+            // XFA forms are not part of the supported feature set.
+            enableXfa: false
+        };
+
+        if (config.cMapUrl) {
+            documentOptions.cMapUrl = config.cMapUrl;
+            documentOptions.cMapPacked = true;
+        }
+
+        if (config.standardFontDataUrl) {
+            documentOptions.standardFontDataUrl = config.standardFontDataUrl;
+        }
+
+        var loadingTask = pdfjsLib.getDocument(documentOptions);
         var pdfDocument = await loadingTask.promise;
 
         viewer.setDocument(pdfDocument);

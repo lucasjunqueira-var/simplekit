@@ -127,6 +127,16 @@ function simplekitredirect_preserve_request_query($url) {
         return $url;
     }
 
+    // Never forward the source query to another host unless the site opts in.
+    $target_host = wp_parse_url($url, PHP_URL_HOST);
+    $site_host   = wp_parse_url(home_url('/'), PHP_URL_HOST);
+    $same_host   = is_string($target_host) && is_string($site_host)
+        && strtolower($target_host) === strtolower($site_host);
+
+    if (!$same_host && !apply_filters('simplekitredirect_preserve_query_external', false)) {
+        return $url;
+    }
+
     if (empty($_SERVER['REQUEST_URI'])) {
         return $url;
     }
@@ -146,6 +156,46 @@ function simplekitredirect_preserve_request_query($url) {
     wp_parse_str($query, $args);
 
     if (empty($args)) {
+        return $url;
+    }
+
+    /**
+     * Query keys that are never forwarded to a redirect target.
+     *
+     * @param string[] $denylist Keys to remove.
+     */
+    $denylist = apply_filters('simplekitredirect_forwarded_query_denylist', array(
+        '_wpnonce',
+        '_wp_http_referer',
+        'nonce',
+        'token',
+        'key',
+        'secret',
+        'password',
+        'passwd',
+        'email',
+        'action',
+        'code',
+        'access_token',
+        'id_token',
+        'session',
+        'sessionid',
+        'sig',
+        'signature',
+        'expires',
+    ));
+
+    $args = array_diff_key($args, array_flip(array_map('strval', (array) $denylist)));
+
+    /**
+     * Filter the query arguments forwarded to the redirect target.
+     *
+     * @param array  $args Forwarded arguments.
+     * @param string $url  Target URL.
+     */
+    $args = apply_filters('simplekitredirect_forwarded_query_args', $args, $url);
+
+    if (!is_array($args) || empty($args)) {
         return $url;
     }
 
